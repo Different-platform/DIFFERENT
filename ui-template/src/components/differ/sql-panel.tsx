@@ -24,8 +24,16 @@ function highlightSql(sql: string): string {
     .replace(/(\b\d+(\.\d+)?\b)/g, '<span class="text-foreground/70">$1</span>');
 }
 
-export function SqlPanel({ sql }: { sql: SqlResult }) {
-  const [open, setOpen] = useState(true);
+export function SqlPanel({
+  sql,
+  label = "Generated SQL",
+  defaultOpen = true,
+}: {
+  sql: SqlResult;
+  label?: string;
+  defaultOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
 
   return (
     <div className="rounded-md border border-border bg-card">
@@ -35,9 +43,7 @@ export function SqlPanel({ sql }: { sql: SqlResult }) {
         className="flex w-full items-center justify-between gap-3 px-3 py-2"
         aria-expanded={open}
       >
-        <span className="text-xs font-medium text-muted-foreground">
-          Generated SQL
-        </span>
+        <span className="text-xs font-medium text-muted-foreground">{label}</span>
         <div className="flex items-center gap-2">
           {sql.verified ? (
             <Badge variant="success">

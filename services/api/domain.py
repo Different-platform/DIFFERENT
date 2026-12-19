@@ -40,6 +40,9 @@ class Citation:
     survey_year: int
     description: str | None = None
     question_text: str | None = None
+    #: Every survey year this variable was asked in, when known. `survey_year`
+    #: is the one year the cited page comes from.
+    years: tuple[int, ...] | None = None
 
     def to_dict(self) -> dict:
         return {
@@ -49,6 +52,7 @@ class Citation:
             "survey_year": self.survey_year,
             "description": self.description,
             "question_text": self.question_text,
+            "years": list(self.years) if self.years else None,
         }
 
 
@@ -71,7 +75,22 @@ class Hit:
     universe_description: str | None = None
     data_type: str | None = None
     is_recode: bool = False
+    #: A measured quantity (age, height, weight), not answer codes. Its
+    #: labels are only a top code and missing-data codes, so any value in
+    #: range is valid, and an average of it is meaningful.
+    is_continuous: bool = False
     value_labels: list[ValueLabel] = field(default_factory=list)
+    #: Every loaded survey year this variable was asked in. Filled after
+    #: retrieval; empty when not looked up.
+    years_available: list[int] = field(default_factory=list)
+    #: Fused ranking score (rag/fusion.py), set by hybrid retrieval. Orders
+    #: candidates; `similarity` stays the cosine similarity shown to the judge.
+    score: float | None = None
+
+    @property
+    def rank_key(self) -> float:
+        """What candidates are ordered by: the fused score when present."""
+        return self.score if self.score is not None else self.similarity
 
     @property
     def substantive_labels(self) -> list[ValueLabel]:
@@ -89,6 +108,7 @@ class Hit:
             survey_year=self.survey_year,
             description=self.description,
             question_text=self.question_text or None,
+            years=tuple(self.years_available) or None,
         )
 
 

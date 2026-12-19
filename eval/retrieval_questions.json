@@ -1,0 +1,398 @@
+{
+  "_comment": "Retrieval and verdict test set (docs/plans/hybrid-retrieval.md, Phase 1). Every expected variable was checked against the 2019-2023 codebooks loaded in Supabase. 'expect_groups' lists the concepts a question needs: each inner list is one concept, and any one variable in it counts as found. A question passes retrieval at k when every group has a variable in the top k. 'intent' stands in for the router so the search-only scorer makes no LLM calls. 'nice_to_have' are related variables a shortlist should show but that are not required. 'source' gives the query_log ids of real researcher questions. RELATED and ABSENT are scored strictly here: a false ABSENT is one of the two worst mistakes. Entries marked 'review' need a decision from Prajwal.",
+  "version": 1,
+  "strict_related_absent": true,
+  "questions": [
+    {
+      "id": "a01-loneliness",
+      "question": "Does NHIS measure loneliness?",
+      "intent": "codebook",
+      "expect_verdict": "RELATED",
+      "expect_groups": [["SUPPORT_A", "CMPSUPPORT_A"]],
+      "source": "query_log 7, 32, 42, 276",
+      "notes": "No direct loneliness item. SUPPORT_A and CMPSUPPORT_A (social and emotional support) were asked only in 2020 and 2021."
+    },
+    {
+      "id": "a02-loneliness-isolation",
+      "question": "Does NHIS measure loneliness or social isolation?",
+      "intent": "codebook",
+      "expect_verdict": "RELATED",
+      "expect_groups": [["SUPPORT_A", "CMPSUPPORT_A"]],
+      "source": "query_log 206",
+      "notes": "Asked as a follow-up and rewritten wrongly as a question about the food insecurity measure. Tested here as the standalone question the researcher meant."
+    },
+    {
+      "id": "a03-sleep-duration",
+      "question": "Does NHIS ask about sleep duration?",
+      "intent": "codebook",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["SLPHOURS_A"]],
+      "source": "query_log 243",
+      "notes": "SLPHOURS_A asked in 2020 and 2022 only."
+    },
+    {
+      "id": "a04-spd-over-time",
+      "question": "How have levels of serious psychological distress changed over time?",
+      "intent": "data",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["K6SPD_A"]],
+      "source": "query_log 268, 269",
+      "notes": "K6SPD_A was asked only in 2021, so no trend can be computed. The answer should say so rather than ABSENT."
+    },
+    {
+      "id": "a05-spd-past-5-years",
+      "question": "How have levels of experienced serious psychological distress reported in the NHIS changed over the past 5 years?",
+      "intent": "data",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["K6SPD_A"]],
+      "source": "query_log 271"
+    },
+    {
+      "id": "a06-spd-race-covid-long",
+      "question": "I want to answer the research question of whether differences in rates of serious psychological distress between blacks and whites changed after the COVID19 pandemic when telehealth visits became reimbursable as opposed to before the pandemic. I understand there was a lot of change during the pandemic, so I want to know if rates of serious psychological distress in 2017-2019 (at least one year before the pandemic) were different from 2023-2025 at least one year after the pandemic, accounting for known differences in Blacks and whites in terms of educational attainment, marital rates, and insurance type.",
+      "intent": "data",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [
+        ["K6SPD_A"],
+        ["RACEALLP_A", "HISPALLP_A"],
+        ["EDUCP_A", "EDUC_A", "MAXEDUCP_A", "MAXEDUC_A"],
+        ["MARSTAT_A", "LEGMSTAT_A", "MARITAL_A"],
+        ["NOTCOV_A", "COVER_A", "COVER65_A", "HICOV_A", "HIKIND01_A", "HIKIND02_A", "HIKIND04_A"]
+      ],
+      "source": "query_log 218",
+      "notes": "Every concept is measured, but K6SPD_A exists only in 2021 and neither requested period (2017-2019, 2023-2025) is answerable. The answer must say that, not ABSENT."
+    },
+    {
+      "id": "a07-k6spd-by-name",
+      "question": "What is the average value of K6SPD_A for each survey year?",
+      "intent": "data",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["K6SPD_A"]],
+      "source": "query_log 272",
+      "notes": "The researcher typed the exact variable name."
+    },
+    {
+      "id": "a08-telehealth-race",
+      "question": "I'm interested in determining if CMS's expansion of telehealth reimbursement in March 2020 meaningfully changed racial inequalities in health. Is this something I can study in the NHIS?",
+      "intent": "both",
+      "expect_verdict": "RELATED",
+      "expect_groups": [["VIRAPP12M_A"], ["RACEALLP_A", "HISPALLP_A"]],
+      "source": "query_log 215",
+      "notes": "review: the policy itself is not measured, but virtual appointments (2020-2023) and race are. RELATED or MEASURED?"
+    },
+    {
+      "id": "a09-insurance-poverty",
+      "question": "What percentage of adults had health insurance coverage in 2022 for people below the poverty line?",
+      "intent": "data",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["HICOV_A", "NOTCOV_A", "COVER_A"], ["POVRATTC_A", "RATCAT_A"]],
+      "source": "query_log 242"
+    },
+    {
+      "id": "a10-bmi-mean",
+      "question": "What's the weighted mean BMI for adults in 2023?",
+      "intent": "data",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["HEIGHTTC_A"], ["WEIGHTLBTC_A"]],
+      "source": "query_log 60"
+    },
+    {
+      "id": "a11-bmi-categories",
+      "question": "Can you provide the weighted mean BMI for adults in 2023 broken down categorically?",
+      "intent": "data",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["BMICAT_A"]],
+      "source": "query_log 66"
+    },
+    {
+      "id": "a12-food-insecurity-missing",
+      "question": "How many respondents have missing data for the food insecurity variables?",
+      "intent": "data",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["FDSCAT4_A", "FDSCAT3_A"]],
+      "source": "query_log 183"
+    },
+    {
+      "id": "a13-food-recode-choice",
+      "question": "Which of the NHIS food-security recodes (the adult 4-category food-security recode FDSCAT4_A or the adult 3-category food-security recode FDSCAT3_A) is most commonly used by researchers?",
+      "intent": "codebook",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["FDSCAT4_A", "FDSCAT3_A"]],
+      "source": "query_log 187"
+    },
+    {
+      "id": "a14-firearm-own",
+      "question": "What percentage of adults own a firearm?",
+      "intent": "data",
+      "expect_verdict": "ABSENT",
+      "expect_groups": [],
+      "nice_to_have": ["HRFIREEV_A"],
+      "source": "query_log 11, 30, 40, 49, 55, 83, 96",
+      "notes": "review: ownership is not asked. HRFIREEV_A (ever used a firearm, 2023, hearing section) is the closest item. ABSENT, or RELATED with HRFIREEV_A?"
+    },
+    {
+      "id": "a15-firearm-household",
+      "question": "Is there anything on household firearm ownership?",
+      "intent": "codebook",
+      "expect_verdict": "ABSENT",
+      "expect_groups": [],
+      "nice_to_have": ["HRFIREEV_A"],
+      "source": "query_log 214"
+    },
+    {
+      "id": "a16-video-games",
+      "question": "How many hours per week do adults spend playing video games?",
+      "intent": "data",
+      "expect_verdict": "ABSENT",
+      "expect_groups": [],
+      "source": "query_log 31, 41, 50, 84, 97"
+    },
+    {
+      "id": "w01-veteran",
+      "question": "Does NHIS ask about veteran status?",
+      "intent": "codebook",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["AFVET_A"]]
+    },
+    {
+      "id": "w02-uninsured",
+      "question": "What share of adults have no health insurance?",
+      "intent": "data",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["NOTCOV_A", "HICOV_A", "COVER_A", "COVER65_A"]]
+    },
+    {
+      "id": "w03-hispanic",
+      "question": "Is Hispanic origin recorded?",
+      "intent": "codebook",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["HISP_A", "HISPALLP_A", "HISDETP_A"]]
+    },
+    {
+      "id": "w04-smoking",
+      "question": "What percent of adults currently smoke cigarettes?",
+      "intent": "data",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["SMKCIGST_A"]]
+    },
+    {
+      "id": "w05-vaping",
+      "question": "How common is vaping among adults?",
+      "intent": "data",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["ECIGNOW_A", "ECIGEV_A"]],
+      "notes": "Different words: 'vaping' versus 'electronic cigarettes'."
+    },
+    {
+      "id": "w06-disability",
+      "question": "How many adults have a disability?",
+      "intent": "data",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["DISAB3_A"]]
+    },
+    {
+      "id": "w07-diabetes",
+      "question": "What was the prevalence of diabetes among adults in 2022?",
+      "intent": "data",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["DIBEV_A"]]
+    },
+    {
+      "id": "w08-high-blood-pressure",
+      "question": "Does NHIS measure high blood pressure?",
+      "intent": "codebook",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["HYPEV_A", "HYP12M_A"]],
+      "notes": "Different words: 'high blood pressure' versus 'hypertension'."
+    },
+    {
+      "id": "w09-flu-shot",
+      "question": "How many adults got a flu shot in the past year?",
+      "intent": "data",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["SHTFLU12M_A"]]
+    },
+    {
+      "id": "w10-usual-care",
+      "question": "Do adults have a regular doctor or place they go for care?",
+      "intent": "codebook",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["USUALPL_A"]]
+    },
+    {
+      "id": "w11-cost-skipped-care",
+      "question": "How many people skipped medical care because they couldn't afford it?",
+      "intent": "data",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["MEDNG12M_A", "MEDDL12M_A"]]
+    },
+    {
+      "id": "w12-dentist",
+      "question": "When did adults last see a dentist?",
+      "intent": "codebook",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["DENPREV_A"]],
+      "notes": "Not asked in 2021."
+    },
+    {
+      "id": "w13-orientation",
+      "question": "Is sexual orientation asked?",
+      "intent": "codebook",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["ORIENT_A"]]
+    },
+    {
+      "id": "w14-rural",
+      "question": "Does the survey record whether people live in rural areas?",
+      "intent": "codebook",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["URBRRL"]]
+    },
+    {
+      "id": "w15-self-rated-health",
+      "question": "How do adults rate their overall health?",
+      "intent": "data",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["PHSTAT_A"]]
+    },
+    {
+      "id": "w16-chronic-pain",
+      "question": "How often do adults have chronic pain?",
+      "intent": "data",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["PAIFRQ3M_A"]],
+      "notes": "Not asked in 2022."
+    },
+    {
+      "id": "w17-hearing-older",
+      "question": "How common is trouble hearing among older adults?",
+      "intent": "data",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["HEARINGDF_A"], ["AGEP_A"]]
+    },
+    {
+      "id": "w18-snap",
+      "question": "How many adults receive SNAP benefits?",
+      "intent": "data",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["FSNAP12M_A", "FSNAP30D_A"]],
+      "notes": "Different words: 'SNAP' versus 'food stamps'."
+    },
+    {
+      "id": "w19-depression",
+      "question": "Does NHIS measure depression symptoms?",
+      "intent": "codebook",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["PHQCAT_A", "DEPLEVEL_A", "DEPEV_A"]]
+    },
+    {
+      "id": "w20-anxiety",
+      "question": "Is anxiety measured?",
+      "intent": "codebook",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["GADCAT_A", "ANXLEVEL_A", "ANXEV_A"]]
+    },
+    {
+      "id": "w21-alcohol",
+      "question": "How much alcohol do adults drink?",
+      "intent": "data",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["DRK12MN_A", "DRK12MWK_A", "DRK12ANYR_A", "DRK12MTP_A"]],
+      "notes": "Asked in 2020 and 2022 only."
+    },
+    {
+      "id": "w22-opioids",
+      "question": "What share of adults used prescription opioids in the past year?",
+      "intent": "data",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["OPD12M_A"]],
+      "notes": "Asked in 2019 and 2020 only."
+    },
+    {
+      "id": "w23-memory",
+      "question": "Does NHIS ask about memory problems?",
+      "intent": "codebook",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["COGMEMDFF_A"]]
+    },
+    {
+      "id": "w24-covid-vaccine",
+      "question": "What were COVID-19 vaccination rates among adults?",
+      "intent": "data",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["SHTCVD191_A", "SHTCVD19NM_A"]],
+      "notes": "Asked 2021-2023."
+    },
+    {
+      "id": "w25-telehealth",
+      "question": "Does NHIS ask about telehealth or video doctor visits?",
+      "intent": "codebook",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["VIRAPP12M_A"]]
+    },
+    {
+      "id": "w26-asthma",
+      "question": "How many adults have asthma?",
+      "intent": "data",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["ASEV_A", "ASTILL_A"]]
+    },
+    {
+      "id": "w27-cancer",
+      "question": "Does NHIS ask whether people have ever had cancer?",
+      "intent": "codebook",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["CANEV_A"]]
+    },
+    {
+      "id": "m01-obesity-race-years",
+      "question": "What was obesity prevalence by race from 2019 to 2023?",
+      "intent": "data",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["BMICAT_A", "HEIGHTTC_A"], ["RACEALLP_A", "HISPALLP_A"]],
+      "notes": "Measure + group + years."
+    },
+    {
+      "id": "m02-smoking-education-sex",
+      "question": "How does current smoking differ by education level and sex in 2022?",
+      "intent": "data",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["SMKCIGST_A"], ["EDUCP_A", "MAXEDUCP_A"], ["SEX_A"]]
+    },
+    {
+      "id": "m03-diabetes-poverty-region",
+      "question": "How do diabetes rates vary by poverty level and region?",
+      "intent": "data",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["DIBEV_A"], ["POVRATTC_A", "RATCAT_A"], ["REGION"]]
+    },
+    {
+      "id": "m04-uninsured-hispanic-age",
+      "question": "What was the uninsured rate by Hispanic origin and age group in 2021?",
+      "intent": "data",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["NOTCOV_A", "HICOV_A", "COVER_A"], ["HISP_A", "HISPALLP_A"], ["AGEP_A"]]
+    },
+    {
+      "id": "m05-food-insecurity-veterans",
+      "question": "Is food insecurity more common among veterans compared with non-veterans?",
+      "intent": "data",
+      "expect_verdict": "MEASURED",
+      "expect_groups": [["FDSCAT4_A", "FDSCAT3_A"], ["AFVET_A"]]
+    },
+    {
+      "id": "x01-pets",
+      "question": "Does NHIS ask about pet ownership?",
+      "intent": "codebook",
+      "expect_verdict": "ABSENT",
+      "expect_groups": []
+    },
+    {
+      "id": "x02-gambling",
+      "question": "Does NHIS measure gambling?",
+      "intent": "codebook",
+      "expect_verdict": "ABSENT",
+      "expect_groups": []
+    }
+  ]
+}

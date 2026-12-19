@@ -38,13 +38,15 @@ RUN pip install --index-url https://download.pytorch.org/whl/cpu torch==2.14.1
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
-# Bake the embedding model in. It must be the same model the index was built
-# with (EMBEDDING_MODEL, Requirement 13.3); override at build time if that
-# ever changes.
-ARG EMBEDDING_MODEL=sentence-transformers/all-mpnet-base-v2
+# Bake in every embedding model that has a vector column
+# (services/api/config.py EMBEDDING_COLUMNS), so switching EMBEDDING_MODEL on
+# Railway, or switching back, is a restart rather than a rebuild. Only the
+# active model is loaded into memory; the other costs disk space only
+# (~420 MB each). Keep this list in step with EMBEDDING_COLUMNS.
+ARG EMBEDDING_MODELS="sentence-transformers/all-mpnet-base-v2 intfloat/e5-base-v2"
 RUN HF_HUB_OFFLINE=0 TRANSFORMERS_OFFLINE=0 python -c "\
-from sentence_transformers import SentenceTransformer; \
-SentenceTransformer('${EMBEDDING_MODEL}')"
+import sys; from sentence_transformers import SentenceTransformer; \
+[SentenceTransformer(m) for m in sys.argv[1:]]" ${EMBEDDING_MODELS}
 
 COPY services ./services
 COPY jobs ./jobs

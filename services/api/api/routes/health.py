@@ -36,6 +36,7 @@ async def health() -> dict:
         "llm": "groq" if settings.has_real_llm else "stub",
         "llm_model": settings.groq_model if settings.has_real_llm else "stub",
         "embedding_model": settings.embedding_model,
+        "embedding_column": settings.embedding_column,
         # Codebook coverage: which years can answer a codebook question.
         "ingested_years": years,
         # Microdata coverage: which years can answer a verified-statistics

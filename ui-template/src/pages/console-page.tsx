@@ -26,7 +26,7 @@ import {
 } from "@/lib/differ/api-stream";
 import { ask, USE_MOCK } from "@/lib/differ/ask";
 import { MOCK_CONVERSATIONS } from "@/lib/differ/mock-data";
-import type { Conversation, Message } from "@/lib/differ/types";
+import type { Conversation, Message, SqlResult } from "@/lib/differ/types";
 
 function newId(prefix: string) {
   return `${prefix}-${Math.random().toString(36).slice(2, 9)}`;
@@ -191,7 +191,7 @@ export function ConsolePage() {
     );
 
     let streamedContent = "";
-
+    const streamedSql: SqlResult[] = [];
     try {
       for await (const event of ask(question, {
         conversationId,
@@ -207,8 +207,13 @@ export function ConsolePage() {
           case "citations":
             patchAssistant({ citations: event.citations });
             break;
+          case "candidates":
+            patchAssistant({ candidates: event.groups });
+            break;
           case "sql":
-            patchAssistant({ sql: event.sql });
+            // A multi-year answer sends one query per year; keep them all.
+            streamedSql.push(event.sql);
+            patchAssistant({ sql: event.sql, sqls: [...streamedSql] });
             break;
           case "result":
             patchAssistant({ result: event.result });

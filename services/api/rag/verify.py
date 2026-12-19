@@ -163,7 +163,14 @@ def _split_statements(sql: str) -> list[str]:
 
 
 def check(
-    sql: str, codebook: Codebook, sentinels: Codebook | None = None
+    sql: str,
+    codebook: Codebook,
+    sentinels: Codebook | None = None,
+    *,
+    table: str | None = None,
+    variable_years: Mapping[str, list[int]] | None = None,
+    year: int | None = None,
+    categorical: Mapping[str, str] | None = None,
 ) -> list[Problem]:
     """Return every reason `sql` must not run; empty means verified.
 
@@ -179,6 +186,11 @@ def check(
     contains 999 ("Don't know") passes the existence check and is silently
     wrong. This matters most for derived measures such as BMI from height and
     weight, where one unexcluded sentinel distorts the whole average.
+    
+    `table` (e.g. "survey_2023"): the query must read that table and no
+    other. `variable_years` and `year`: every codebook variable used must
+    have been asked in `year` (K6SPD_A exists only in 2021 and cannot run
+    against survey_2023). Omitted, these checks are skipped, as before.
     """
     problems: list[Problem] = []
     cleaned = _strip_sql(sql)
@@ -257,7 +269,229 @@ def check(
     if sentinels:
         problems.extend(_sentinel_problems(cleaned, sentinels))
 
+    if table is not None:
+        problems.extend(_table_problems(cleaned, table))
+        problems.extend(_constant_column_problems(cleaned))
+
+    if variable_years is not None and year is not None:
+        problems.extend(_year_column_problems(cleaned, variable_years, year))
+
+    if categorical:
+        problems.extend(_mean_of_codes_problems(cleaned, categorical))
+
     return problems
+
+
+# --- which data the query reads ---------------------------------------------
+
+_FROM_RE = re.compile(
+    r"\b(?:from|join)\s+(?!\()(?P<name>[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?)\b(?!\s*\()",
+    re.IGNORECASE,
+)
+_CTE_RE = re.compile(r"(?:\bwith|,)\s*(?P<name>[A-Za-z_][A-Za-z0-9_]*)\s+as\s*\(", re.IGNORECASE)
+_SURVEY_TABLE_RE = re.compile(r"\bsurvey_(\d{4})\b", re.IGNORECASE)
+
+
+def _table_problems(cleaned: str, table: str) -> list[Problem]:
+    """The query must read `table`, and nothing but `table`.
+
+    Without this a query could compute nothing from respondents and still
+    pass ("SELECT 28.03 AS weighted_mean" has no codes to check), or read
+    another year's table, or another table entirely: the read-only role can
+    SELECT every table, including conversations and query_log.
+    """
+    expected = table.lower()
+    ctes = {m.group("name").lower() for m in _CTE_RE.finditer(cleaned)}
+    sources = [m.group("name").lower() for m in _FROM_RE.finditer(cleaned)]
+    problems: list[Problem] = []
+    others = sorted(
+        {
+            name
+            for name in sources
+            if name not in ctes and name.split(".")[-1] != expected
+        }
+    )
+    for name in others:
+        year = _SURVEY_TABLE_RE.fullmatch(name.split(".")[-1])
+        message = (
+            f"The query reads {name}, but this answer is for {expected}."
+            if year
+            else f"The query reads {name}; only the survey table {expected} may be queried."
+        )
+        problems.append(Problem("wrong_table", message))
+    if not any(name.split(".")[-1] == expected for name in sources):
+        problems.append(
+            Problem(
+                "no_survey_table",
+                f"The query does not read {expected}, so its result would not be "
+                f"computed from survey respondents.",
+            )
+        )
+    return problems
+
+
+_IDENT_RE = re.compile(r"\b[A-Za-z_][A-Za-z0-9_]*\b")
+
+
+def _year_column_problems(
+    cleaned: str, variable_years: Mapping[str, list[int]], year: int
+) -> list[Problem]:
+    """Every codebook variable the query uses must exist in `year`.
+
+    `variable_years` maps a lower-cased variable name to the years it was
+    asked. Identifiers that are not codebook variables (aliases, functions)
+    are ignored; a name invented outright fails at execution instead.
+    """
+    problems: list[Problem] = []
+    seen: set[str] = set()
+    for token in _IDENT_RE.findall(cleaned):
+        name = token.lower()
+        if name in seen or name not in variable_years:
+            continue
+        seen.add(name)
+        years = sorted(variable_years[name])
+        if year not in years:
+            problems.append(
+                Problem(
+                    "column_not_in_year",
+                    f"{token.upper()} was not asked in {year}; it was asked in "
+                    f"{_years_text(years)}.",
+                    column=token.upper(),
+                )
+            )
+    return problems
+
+
+_CONSTANT_ITEM_RE = re.compile(
+    r"^-?\d+(?:\.\d+)?(?:\s+(?:as\s+)?[A-Za-z_][A-Za-z0-9_]*)?$", re.IGNORECASE
+)
+
+
+def _top_level_select_items(cleaned: str) -> list[str]:
+    """The items of every SELECT list outside parentheses: the columns the
+    query returns. SELECTs inside a CTE or a subquery are left out."""
+    items: list[str] = []
+    depth = 0
+    i = 0
+    while i < len(cleaned):
+        char = cleaned[i]
+        if char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+        elif depth == 0 and _word_at(cleaned, i, "select"):
+            i = _read_select_list(cleaned, i + len("select"), items)
+            continue
+        i += 1
+    return items
+
+
+def _word_at(text: str, i: int, word: str) -> bool:
+    end = i + len(word)
+    return (
+        text[i:end].lower() == word
+        and (i == 0 or not (text[i - 1].isalnum() or text[i - 1] == "_"))
+        and (end >= len(text) or not (text[end].isalnum() or text[end] == "_"))
+    )
+
+
+def _read_select_list(cleaned: str, start: int, items: list[str]) -> int:
+    """Append the items of one SELECT list; return where the list ends."""
+    depth, i = 0, start
+    while i < len(cleaned):
+        char = cleaned[i]
+        if char == "(":
+            depth += 1
+        elif char == ")":
+            if depth == 0:
+                break
+            depth -= 1
+        elif depth == 0 and char == ",":
+            items.append(cleaned[start:i].strip())
+            start = i + 1
+        elif depth == 0 and _word_at(cleaned, i, "from"):
+            break
+        i += 1
+    tail = cleaned[start:i].strip()
+    if tail:
+        items.append(tail)
+    return i
+
+
+def _constant_column_problems(cleaned: str) -> list[Problem]:
+    """A result column that is only a typed-in number ("SELECT 2023 AS
+    year") reports a value no respondent gave. Run against another year's
+    table it also mislabels that year."""
+    return [
+        Problem(
+            "constant_column",
+            f"The query returns a fixed value ({item}) as a column; every column "
+            f"must be computed from the survey data.",
+        )
+        for item in _top_level_select_items(cleaned)
+        if _CONSTANT_ITEM_RE.match(item)
+    ]
+
+
+def _mean_of_codes_problems(cleaned: str, categorical: Mapping[str, str]) -> list[Problem]:
+    """An average of a column that holds answer codes is not a figure.
+
+    `categorical` maps a lower-cased column name to a short description of
+    its codes. "SUM(K6SPD_A * WTFA_A) / SUM(WTFA_A)" averages 1 = distress and
+    2 = no distress, giving about 1.96, a number with no meaning that would
+    otherwise pass every code check.
+    """
+    problems: list[Problem] = []
+    for column, codes in categorical.items():
+        col = re.escape(column)
+        patterns = (
+            rf"\bavg\s*\(\s*{col}\s*\)",
+            rf"\bsum\s*\(\s*{col}\s*\*",
+            rf"\bsum\s*\(\s*[A-Za-z_][A-Za-z0-9_]*\s*\*\s*{col}\s*\)",
+        )
+        if any(re.search(p, cleaned, re.IGNORECASE) for p in patterns):
+            problems.append(
+                Problem(
+                    "mean_of_codes",
+                    f"{column.upper()} holds answer codes ({codes}), so an average "
+                    f"of it is not a meaningful figure. Report the share of adults "
+                    f"in a category, or the distribution across categories.",
+                    column=column.upper(),
+                )
+            )
+    return problems
+
+
+def categorical_from_hits(hits, survey_year: int | None = None) -> dict[str, str]:
+    """Columns holding answer codes -> "1 = ..., 2 = ..." (for `check`)."""
+    found: dict[str, str] = {}
+    for hit in hits:
+        if survey_year is not None and hit.survey_year != survey_year:
+            continue
+        if getattr(hit, "is_continuous", False):
+            continue
+        labels = [vl for vl in hit.value_labels if not vl.is_sentinel]
+        if len(labels) >= 2:
+            found[hit.variable_name.lower()] = ", ".join(
+                f"{_render(vl.code)} = {vl.label}" for vl in labels[:3]
+            ) + (", ..." if len(labels) > 3 else "")
+    return found
+
+
+def variables_used(sql: str, variable_years: Mapping[str, list[int]]) -> list[str]:
+    """Codebook variable names (upper-case) a query uses, in order."""
+    names: list[str] = []
+    for token in _IDENT_RE.findall(_strip_sql(sql)):
+        name = token.upper()
+        if token.lower() in variable_years and name not in names:
+            names.append(name)
+    return names
+
+
+def _years_text(years: list[int]) -> str:
+    if len(years) == 1:
+        return str(years[0])
+    return ", ".join(str(y) for y in years[:-1]) + f" and {years[-1]}"
 
 
 # --- missing-data exclusion -------------------------------------------------
@@ -361,6 +595,12 @@ def codebook_from_hits(
     codebook: dict[str, frozenset[Decimal]] = {}
     for hit in hits:
         if survey_year is not None and hit.survey_year != survey_year:
+            continue
+        if getattr(hit, "is_continuous", False):
+            # A measured value (age, height): its labels are a top code and
+            # missing-data codes, not the set of allowed values, so
+            # "AGEP_A >= 18" is valid. Its missing-data codes are still
+            # checked through `sentinels_from_hits`.
             continue
         codes = frozenset(vl.code for vl in hit.value_labels)
         if codes:

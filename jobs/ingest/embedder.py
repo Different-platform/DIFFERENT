@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from services.api.config import settings
+from services.api.config import prefixes_for_model, settings
 
 
 class Embedder:
@@ -23,6 +23,7 @@ class Embedder:
     def __init__(self, model_name: str | None = None, dimensions: int | None = None):
         self.model_name = model_name or settings.embedding_model
         self.dimensions = dimensions or settings.embedding_dimensions
+        self.query_prefix, self.passage_prefix = prefixes_for_model(self.model_name)
         self._model = None
 
     @property
@@ -53,6 +54,18 @@ class Embedder:
         return self._model
 
     def encode(self, texts: Sequence[str], batch_size: int = 32) -> list[list[float]]:
+        """Embed indexed text (codebook entries, sections) as passages."""
+        return self._encode([self.passage_prefix + t for t in texts], batch_size)
+
+    def encode_query(self, text: str) -> list[float]:
+        """Embed a researcher's question, with the model's query prefix."""
+        return self._encode([self.query_prefix + text], 1)[0]
+
+    def encode_one(self, text: str) -> list[float]:
+        """Embed one passage."""
+        return self.encode([text])[0]
+
+    def _encode(self, texts: list[str], batch_size: int) -> list[list[float]]:
         """Embed texts as L2-normalized vectors.
 
         Normalization matters: the pgvector indexes use vector_cosine_ops, and
@@ -62,7 +75,7 @@ class Embedder:
             return []
 
         vectors = self.model.encode(
-            list(texts),
+            texts,
             batch_size=batch_size,
             normalize_embeddings=True,
             show_progress_bar=False,
@@ -78,9 +91,6 @@ class Embedder:
             )
 
         return [vector.tolist() for vector in vectors]
-
-    def encode_one(self, text: str) -> list[float]:
-        return self.encode([text])[0]
 
 
 def to_pgvector(vector: Sequence[float]) -> str:

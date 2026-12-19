@@ -184,6 +184,48 @@ GROUP BY HISPALLP_A;`,
               "How often adult gets the social and emotional support needed.",
             question_text:
               "How often do you get the social and emotional support you need? Always, usually, sometimes, rarely, or never?",
+            years: [2020, 2021],
+          },
+        ],
+        candidates: [
+          {
+            concept: "loneliness",
+            verdict: "RELATED",
+            candidates: [
+              {
+                variable_name: "SUPPORT_A",
+                section: "Social Support",
+                page: 211,
+                survey_year: 2021,
+                years: [2020, 2021],
+                description: "How often adult gets the social and emotional support needed.",
+                question_text:
+                  "How often do you get the social and emotional support you need? Always, usually, sometimes, rarely, or never?",
+                chosen: true,
+              },
+              {
+                variable_name: "CMPSUPPORT_A",
+                section: "Social Support",
+                page: 211,
+                survey_year: 2021,
+                years: [2020, 2021],
+                description: "Social and emotional support compared with 12 months ago.",
+                question_text:
+                  "Compared with 12 months ago, would you say that you now receive more social and emotional support, less, or about the same?",
+                chosen: false,
+              },
+              {
+                variable_name: "SOCSCLPAR_A",
+                section: "Social Functioning",
+                page: 174,
+                survey_year: 2023,
+                years: [2019, 2020, 2021, 2022, 2023],
+                description: "Difficulty participating in social activities.",
+                question_text:
+                  "Because of a physical, mental, or emotional condition, do you have difficulty participating in social activities?",
+                chosen: false,
+              },
+            ],
           },
         ],
       },

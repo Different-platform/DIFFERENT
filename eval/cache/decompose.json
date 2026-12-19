@@ -1,0 +1,35 @@
+{
+  "Does NHIS ask whether people have ever had cancer?": [
+    "ever had cancer"
+  ],
+  "Does the survey record whether people live in rural areas?": [
+    "Does the survey record whether people live in rural areas?"
+  ],
+  "I want to answer the research question of whether differences in rates of serious psychological distress between blacks and whites changed after the COVID19 pandemic when telehealth visits became reimbursable as opposed to before the pandemic. I understand there was a lot of change during the pandemic, so I want to know if rates of serious psychological distress in 2017-2019 (at least one year before the pandemic) were different from 2023-2025 at least one year after the pandemic, accounting for known differences in Blacks and whites in terms of educational attainment, marital rates, and insurance type.": [
+    "serious psychological distress",
+    "race (Black or White)",
+    "survey year",
+    "educational attainment",
+    "type of health insurance"
+  ],
+  "I'm interested in determining if CMS's expansion of telehealth reimbursement in March 2020 meaningfully changed racial inequalities in health. Is this something I can study in the NHIS?": [
+    "telehealth use",
+    "race/ethnicity",
+    "self\u2011reported health status",
+    "survey year (pre\u20112020 vs post\u20112020)"
+  ],
+  "Is food insecurity more common among veterans compared with non-veterans?": [
+    "food insecurity",
+    "veteran status"
+  ],
+  "What percentage of adults had health insurance coverage in 2022 for people below the poverty line?": [
+    "adult (age 18+)",
+    "any health insurance coverage",
+    "survey year 2022",
+    "household income below poverty line"
+  ],
+  "Which of the NHIS food-security recodes (the adult 4-category food-security recode FDSCAT4_A or the adult 3-category food-security recode FDSCAT3_A) is most commonly used by researchers?": [
+    "adult 4-category food security status",
+    "adult 3-category food security status"
+  ]
+}

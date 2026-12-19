@@ -65,14 +65,19 @@ question
   │                                              from the saved result (no new query)
   ├─ rewrite      turn a follow-up into a standalone question, using the conversation
   ├─ route        is this about the codebook, the data, or both?
-  ├─ year         year in the question > year selector > latest year (and say so)
-  ├─ retrieve     find candidate variables (local embeddings + pgvector)
+  ├─ year         codebook questions: every year; statistics: year(s) in the question
+  │                 ("2019 to 2023", "over time", "since 2021") > year selector > latest year
+  ├─ retrieve     per concept: variable names typed in the question, then vector search
+  │                 (e5-base-v2 + pgvector) and keyword search (Postgres full text, rare
+  │                 words weighted up), merged by reciprocal rank fusion
   ├─ judge        does NHIS measure this? MEASURED | RELATED | ABSENT
   └─ answer
        ABSENT    → fixed "not measured" reply, no citations, no number
-       RELATED   → the closest variable, with a clear caveat
-       MEASURED  → codebook answer with citations, or:
+       RELATED   → the closest variable, with a clear caveat, plus a shortlist of the
+                   other candidates (question text, years asked) to compare
+       MEASURED  → codebook answer with citations (shortlist if several fit), or:
                    write SQL → check it → run it read-only → describe the result in words
+                   (several years: one checked query per year, stacked into one table)
 ```
 
 | Step | Done by |
@@ -128,7 +133,7 @@ Fill in `.env`:
 | `DATABASE_URL` | Postgres connection string. With Supabase, use the **direct** connection on port 5432; the 6543 pooler breaks prepared statements |
 | `GROQ_API_KEY` | Your Groq key. Without it, the API uses a canned stub and says so in `/api/health` |
 | `GROQ_MODEL` | `openai/gpt-oss-120b` |
-| `EMBEDDING_MODEL` | `sentence-transformers/all-mpnet-base-v2`. Must be the same at ingestion and at query time |
+| `EMBEDDING_MODEL` | `sentence-transformers/all-mpnet-base-v2` or `intfloat/e5-base-v2`. Selects the vector column searched; ingestion fills every column, and `jobs/ingest/backfill_embeddings.py` fills a new one from the stored text |
 | `NHIS_DATA_DIR` | Folder holding the NHIS PDFs and CSVs |
 | `RATE_LIMIT_MAX`, `RATE_LIMIT_WINDOW_SECONDS` | Requests allowed per client per window (default 50 per hour) |
 | `FRONTEND_ORIGIN` | UI origin allowed by CORS, e.g. `http://localhost:5173` |
@@ -182,6 +187,17 @@ Send the same `conversation_id` (a UUID) with every message in a conversation, o
 follow-up questions will not have their context. The API rejects an id that is not a valid UUID.
 
 ## Testing
+
+```bash
+.venv/bin/python -m eval.retrieval_scorer          # search only, no Groq calls, seconds: is the right variable in the top 5?
+.venv/bin/python -m eval.harness run --retrieval-set --only a01-loneliness   # real pipeline, selected questions
+```
+
+`eval/retrieval_questions.json` holds 50 questions (31 real ones from the query log),
+each with the variables that should be found. A full `--retrieval-set` run costs about
+250 Groq requests, more than the free tier's 100 a day, so run it in parts with `--only`.
+Eval runs keep their conversations in memory unless `--log-to-db` is given, so test
+questions never appear in the researchers' sidebar.
 
 ```bash
 .venv/bin/python -m pytest -q                      # unit and property tests; database tests skip without a DB

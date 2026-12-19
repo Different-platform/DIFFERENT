@@ -24,6 +24,7 @@ import json
 import logging
 
 from services.api.domain import Hit, Verdict
+from services.api.rag import scope
 from services.api.llm.gateway import LLMGateway, LLMGatewayError, Message
 
 logger = logging.getLogger(__name__)
@@ -94,6 +95,9 @@ def format_candidates(hits: list[Hit], max_labels: int = 8) -> str:
             f"(page {hit.page}, {hit.survey_year})",
             f"   Retrieval score: {hit.similarity:.3f}",
         ]
+        years = scope.years_asked_text(hit.years_available)
+        if years:
+            lines.append(f"   {years}")
         if hit.question_text:
             lines.append(f"   Survey question: {hit.question_text}")
         if hit.universe_description:

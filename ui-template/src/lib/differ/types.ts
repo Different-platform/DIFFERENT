@@ -9,6 +9,28 @@ export interface Citation {
   /** UI-only mock extras for the expanded card */
   description?: string;
   question_text?: string;
+  /** Every survey year the variable was asked in. Absent on older messages. */
+  years?: number[] | null;
+}
+
+/** One variable in a shortlist, with what a researcher needs to choose. */
+export interface Candidate {
+  variable_name: string;
+  description?: string | null;
+  question_text?: string | null;
+  section: string;
+  page: number;
+  survey_year: number;
+  years?: number[] | null;
+  /** The judge picked this one (it is also the citation). */
+  chosen: boolean;
+}
+
+/** Candidates for one concept: the question, or one part of it. */
+export interface CandidateGroup {
+  concept: string;
+  verdict: Verdict;
+  candidates: Candidate[];
 }
 
 export interface SqlResult {
@@ -28,8 +50,12 @@ export interface Message {
   role: "user" | "assistant";
   content: string;
   citations?: Citation[];
+  /** Shortlist shown when the app is unsure or several variables fit. */
+  candidates?: CandidateGroup[];
   verdict?: Verdict;
   sql?: SqlResult;
+  /** Every query of a multi-year answer, one per survey year, in order. */
+  sqls?: SqlResult[];
   result?: NumericResult;
   /** UI-only streaming state */
   route?: RouteIntent;

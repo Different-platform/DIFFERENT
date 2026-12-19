@@ -28,7 +28,7 @@ from services.api.middleware.rate_limit import RateLimiter, RateLimitMiddleware
 from services.api.middleware.shared_secret import SharedSecretMiddleware
 from services.api.middleware.timing import TimingMiddleware
 from services.api.orchestrator import Orchestrator
-from services.api.store import db
+from services.api.store import db, vector_store
 
 logging.basicConfig(
     level=logging.INFO,
@@ -37,12 +37,35 @@ logging.basicConfig(
 logger = logging.getLogger("differ")
 
 
+async def check_embedding_column() -> None:
+    """Refuse to start if EMBEDDING_MODEL's vector column is not ready.
+
+    An unreachable database is not a reason to refuse: the API still starts
+    and /api/health reports it degraded, as before. A reachable database
+    whose active column is incomplete, or filled by another model, is.
+    """
+    if not await db.run_db_safe():
+        logger.warning("database unreachable at startup; embedding column not checked")
+        return
+    column = settings.embedding_column
+    problems = await db.run_db(
+        vector_store.embedding_column_problems, column, settings.embedding_model
+    )
+    if problems:
+        raise RuntimeError(
+            f"EMBEDDING_MODEL={settings.embedding_model} searches {column}, which "
+            "is not ready: " + "; ".join(problems)
+        )
+    logger.info("searching %s (%s)", column, settings.embedding_model)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     from jobs.ingest.embedder import Embedder
     from services.api.llm.gateway import build_gateway
 
     db.open_pool()
+    await check_embedding_column()
 
     # Materialize the model now rather than on the first request, so startup
     # pays the cost and the first researcher does not (Requirement 13.2).

@@ -24,6 +24,7 @@ import logging
 import re
 import time
 from collections.abc import AsyncIterator
+from dataclasses import dataclass, field
 from uuid import UUID
 
 from services.api import events
@@ -44,6 +45,7 @@ from services.api.rag import (
     rewrite,
     router,
     scope,
+    shortlist,
     sql_gen,
     style,
     verify,
@@ -51,19 +53,6 @@ from services.api.rag import (
 from services.api.store import db, readonly_store, relational_store, vector_store
 
 logger = logging.getLogger(__name__)
-
-RETRIEVAL_LIMIT = 8
-
-#: Statistics questions retrieve a few more candidates. A derived measure such
-#: as BMI needs every input variable (height AND weight) to be retrieved, and a
-#: lower-ranked input silently turns "computable" into "not measured".
-RETRIEVAL_LIMIT_DATA = 10
-
-#: Per-concept limit once a question has been decomposed into more than one
-#: concept. Lower than RETRIEVAL_LIMIT/RETRIEVAL_LIMIT_DATA on purpose: each
-#: concept gets its own clean search rather than competing for a shared pool,
-#: so it does not need as many candidates to surface its own best match.
-RETRIEVAL_LIMIT_PER_CONCEPT = 6
 
 #: Extra attempts to repair SQL the verifier rejected. The repaired query must
 #: still pass the verifier; this only buys a second chance at a valid one.
@@ -206,7 +195,11 @@ class Orchestrator:
             )
 
             # --- stage 2: route ---
-            intent = await router.classify(standalone, gateway=self.gateway)
+            # One call returns the intent and codebook-style wording of the
+            # topic ("loneliness" -> "social and emotional support"), which
+            # is searched alongside the question's own words.
+            route = await router.route(standalone, gateway=self.gateway)
+            intent = route.intent
             yield events.route(intent)
 
             # A year named in the question beats the selector; a statistics
@@ -227,83 +220,31 @@ class Orchestrator:
             # `looks_compound` gates the extra LLM call, so a normal
             # single-concept question pays nothing extra and this reduces to
             # exactly the single-embedding behavior below.
-            concepts = [standalone]
+            decomposed = None
+            decomposed_terms = None
             if decompose.looks_compound(standalone):
-                concepts = await decompose.decompose(standalone, gateway=self.gateway)
-
-            # A "does/is NHIS measure/ask/track X" question is one concept,
-            # not compound, but the template wording itself dilutes the
-            # embedding badly enough to miss the real variable entirely
-            # ("Does NHIS ask about sleep duration?" misses SLPHOURS_A
-            # outright; the bare phrase "sleep duration" ranks it #1). Add
-            # the stripped phrase as an extra retrieval pass — the existing
-            # per-concept merge/judge/dedupe logic below already treats
-            # "measured by any concept" as measured, so this costs one more
-            # retrieval (no extra LLM call) and never makes a correct
-            # answer worse.
-            bare_concept = decompose.extract_bare_concept(standalone)
-            if bare_concept and bare_concept not in concepts:
-                concepts.append(bare_concept)
-
-            # A question comparing two periods ("2017-2019" vs "2023-2025")
-            # needs retrieval against every year actually relevant, not the
-            # one year scope.resolve_year() picks for an ordinary question.
-            # Without this, K6SPD_A (asked only in 2021) is invisible to a
-            # question scoped to 2023 by default, regardless of how well it
-            # matches the concept — the year filter excludes it before
-            # similarity is even considered.
-            requested_years = scope.infer_years(standalone)
-            search_years: list[int | None] = [survey_year]
-            missing_years: list[int] = []
-            if len(requested_years) >= 2:
-                loaded_years = await db.run_db(vector_store.loaded_survey_years)
-                usable_years = sorted(set(requested_years) & set(loaded_years))
-                if usable_years:
-                    search_years = usable_years
-                    missing_years = sorted(set(requested_years) - set(loaded_years))
-
-            per_concept_limit = (
-                RETRIEVAL_LIMIT_DATA if intent in ("data", "both") else RETRIEVAL_LIMIT
-            )
-            if len(concepts) > 1:
-                per_concept_limit = RETRIEVAL_LIMIT_PER_CONCEPT
-
-            hits_by_concept: dict[str, list[Hit]] = {}
-            for concept in concepts:
-                _retrieval_started = time.monotonic()
-                vector = await retrieval.embed_question(concept, self.embedder)
-                _embed_ms = int((time.monotonic() - _retrieval_started) * 1000)
-                concept_hits: list[Hit] = []
-                _db_started = time.monotonic()
-                for year in search_years:
-                    concept_hits.extend(
-                        await db.run_db(
-                            vector_store.search_variables,
-                            vector,
-                            survey_year=year,
-                            limit=per_concept_limit,
-                        )
-                    )
-                _db_ms = int((time.monotonic() - _db_started) * 1000)
-                logger.info(
-                    "retrieval concept=%r embed=%dms db_search=%dms (years=%s)",
-                    concept, _embed_ms, _db_ms, search_years,
+                decomposed, decomposed_terms = await decompose.decompose_with_terms(
+                    standalone, gateway=self.gateway
                 )
-                hits_by_concept[concept] = concept_hits
-
-            # Across more than one year, two hits for the same variable are
-            # a real fact worth keeping (available in one year, not the
-            # other) rather than noise to collapse.
-            dedupe = (
-                retrieval.dedupe_by_variable_and_year
-                if len(search_years) > 1
-                else retrieval.dedupe_by_variable
+            concepts = retrieval.build_concepts(standalone, decomposed)
+            survey_terms = retrieval.terms_for_concepts(
+                concepts,
+                decomposed_terms=decomposed_terms,
+                route_terms=route.survey_terms,
             )
-            hits = dedupe([hit for group in hits_by_concept.values() for hit in group])
-            if intent in ("data", "both") and survey_year is not None:
-                hits = await self._with_derivation_inputs(
-                    standalone, hits, survey_year
-                )
+
+            found = await retrieval.retrieve(
+                standalone,
+                concepts,
+                intent=intent,
+                survey_year=survey_year,
+                embedder=self.embedder,
+                survey_terms=survey_terms,
+            )
+            hits = found.hits
+            hits_by_concept = found.hits_by_concept
+            search_years = found.search_years
+            missing_years = found.missing_years
 
             # --- stage 4: presence judge ---
             # A known derivation (BMI = height + weight) is decided by the
@@ -329,7 +270,7 @@ class Orchestrator:
                 best_hits = [closest]
             elif len(concepts) == 1:
                 verdict, closest, why, best_hits = await judge.classify_presence(
-                    standalone, hits, gateway=self.gateway
+                    standalone, retrieval.for_judge(hits), gateway=self.gateway
                 )
             else:
                 # Judge each concept against its OWN retrieved candidates,
@@ -338,7 +279,9 @@ class Orchestrator:
                 # diluted pool retrieval just escaped.
                 concept_verdicts = {
                     concept: await judge.classify_presence(
-                        concept, hits_by_concept[concept], gateway=self.gateway
+                        concept,
+                        retrieval.for_judge(hits_by_concept[concept]),
+                        gateway=self.gateway,
                     )
                     for concept in concepts
                 }
@@ -346,6 +289,15 @@ class Orchestrator:
                 closest = _primary_closest(concept_verdicts)
                 why = _combine_why(concept_verdicts)
             yield events.verdict(verdict)
+            # The variables the answer cites, which a computed figure must
+            # use too. Not set for a derived measure (BMI): its inputs are
+            # combined by formula, and the SQL prompt already says how.
+            derived_measure = bool(inputs and all(name in by_name for name in inputs))
+            chosen_names = (
+                []
+                if derived_measure
+                else _chosen_names(best_hits, concept_verdicts)
+            )
 
             # --- stage 5: answer, branching on verdict then intent ---
             if verdict == "ABSENT":
@@ -362,8 +314,18 @@ class Orchestrator:
                 citations = [closest.to_citation()] if closest is not None else []
                 if citations:
                     yield events.citations(citations)
+                shortlist_groups = _shortlist(
+                    standalone, verdict, best_hits, hits, concept_verdicts, hits_by_concept
+                )
+                if shortlist_groups:
+                    yield events.candidates(shortlist_groups)
+                # Written from the same variable the card shows. The top
+                # search hit is not necessarily the judge's choice.
                 async for chunk in generate.compose(
-                    standalone, hits[:1], verdict, gateway=self.gateway
+                    standalone,
+                    [closest] if closest is not None else hits[:1],
+                    verdict,
+                    gateway=self.gateway,
                 ):
                     chunk = style.plain_chars(chunk)
                     answer_parts.append(chunk)
@@ -389,19 +351,35 @@ class Orchestrator:
                     )
                 )
                 yield events.citations(citations)
+                shortlist_groups = _shortlist(
+                    standalone, verdict, best_hits, hits, concept_verdicts, hits_by_concept
+                )
+                if shortlist_groups:
+                    yield events.candidates(shortlist_groups)
 
                 if intent in ("data", "both"):
                     stats_years = [y for y in search_years if y is not None]
                     if len(stats_years) > 1:
                         async for event, chunk in self._verified_statistics_per_year(
-                            standalone, hits, stats_years, missing_years, sql_state
+                            standalone,
+                            hits,
+                            stats_years,
+                            missing_years,
+                            sql_state,
+                            primary=closest,
+                            prefer=chosen_names,
                         ):
                             if chunk is not None:
                                 answer_parts.append(chunk)
                             yield event
                     else:
                         async for event, chunk in self._verified_statistics(
-                            standalone, hits, survey_year, sql_state, year_assumed
+                            standalone,
+                            hits,
+                            survey_year,
+                            sql_state,
+                            year_assumed,
+                            prefer=chosen_names,
                         ):
                             if chunk is not None:
                                 answer_parts.append(chunk)
@@ -411,7 +389,7 @@ class Orchestrator:
                     citations = sql_state.get("citations") or citations
                 else:
                     async for chunk in generate.compose(
-                        standalone, hits, verdict, gateway=self.gateway
+                        standalone, retrieval.for_judge(hits), verdict, gateway=self.gateway
                     ):
                         chunk = style.plain_chars(chunk)
                         answer_parts.append(chunk)
@@ -712,28 +690,6 @@ class Orchestrator:
             sql_verified=prior.get("sql_verified"),
         )
 
-    async def _with_derivation_inputs(
-        self, question: str, hits: list[Hit], survey_year: int
-    ) -> list[Hit]:
-        """Add the inputs of a known derived measure (BMI -> height, weight).
-
-        Appended at the end with the lowest score already present, so they are
-        visible to the judge and the SQL generator without outranking what
-        retrieval actually found (a fetched variable would otherwise carry a
-        meaningless similarity of 1.0).
-        """
-        present_names = {hit.variable_name for hit in hits}
-        floor = min((hit.similarity for hit in hits), default=0.0)
-        extra: list[Hit] = []
-        for name in derivations.required_inputs(question):
-            if name in present_names:
-                continue
-            found = await db.run_db(vector_store.get_variable, survey_year, name)
-            if found is not None:
-                found.similarity = floor
-                extra.append(found)
-        return hits + extra
-
     async def _verified_statistics(
         self,
         question: str,
@@ -741,6 +697,7 @@ class Orchestrator:
         survey_year: int | None,
         sql_state: dict,
         year_assumed: bool = False,
+        prefer: list[str] | None = None,
     ) -> AsyncIterator[tuple[dict, str | None]]:
         """The verified-statistics path: generate -> verify -> execute -> compute.
 
@@ -765,27 +722,10 @@ class Orchestrator:
             return
 
         # --- generate (codes injected, not recalled) and verify ---
-        # The verifier is the gate. If it rejects the first attempt, the
-        # model gets the reasons once and tries again; whatever is finally
-        # shown and run is whichever SQL the verifier last judged.
-        codebook = verify.codebook_from_hits(hits, survey_year)
-        sentinels = verify.sentinels_from_hits(hits, survey_year)
-
-        sql = ""
-        problems: list[verify.Problem] = []
-        feedback: list[str] | None = None
-        for attempt in range(1 + MAX_SQL_REPAIRS):
-            sql = await sql_gen.generate(
-                question, survey_year, hits, gateway=self.gateway, feedback=feedback
-            )
-            problems = verify.check(sql, codebook, sentinels)
-            if not problems:
-                break
-            feedback = [p.message for p in problems]
-            logger.info(
-                "SQL attempt %d rejected by the verifier: %s", attempt + 1, feedback
-            )
-
+        variable_years = await db.run_db(vector_store.all_variable_years)
+        sql, problems = await self._generate_verified(
+            question, hits, survey_year, variable_years, prefer=prefer
+        )
         verified = not problems
         sql_state["sql"] = sql
         sql_state["verified"] = verified
@@ -850,6 +790,100 @@ class Orchestrator:
         for chunk in _chunk(text):
             yield events.token(chunk), chunk
 
+    async def _generate_verified(
+        self,
+        question: str,
+        hits: list[Hit],
+        year: int,
+        variable_years: dict[str, list[int]],
+        *,
+        feedback: list[str] | None = None,
+        prefer: list[str] | None = None,
+    ) -> tuple[str, list[verify.Problem]]:
+        """Generate SQL for one year and verify it, with one repair attempt.
+
+        The verifier is the gate. If it rejects the first attempt, the model
+        gets the reasons once and tries again; whatever is finally shown and
+        run is whichever SQL the verifier last judged. A variable that was
+        not asked that year is not repaired: swapping in another variable
+        would silently change what is measured, so the answer says which
+        years it covers instead.
+        """
+        sql = ""
+        problems: list[verify.Problem] = []
+        # Only chosen variables that exist this year (and are candidates the
+        # generator can see), so the hint can never point at a missing column.
+        available = {hit.variable_name for hit in hits if hit.survey_year == year}
+        hint = [
+            name
+            for name in prefer or []
+            if name in available and year in variable_years.get(name.lower(), [year])
+        ]
+        for attempt in range(1 + MAX_SQL_REPAIRS):
+            sql = await sql_gen.generate(
+                question,
+                year,
+                hits,
+                gateway=self.gateway,
+                feedback=feedback,
+                **({"prefer": hint} if hint else {}),
+            )
+            problems = await self._check_for_year(sql, hits, year, variable_years)
+            if not problems or any(p.kind == "column_not_in_year" for p in problems):
+                break
+            feedback = [p.message for p in problems]
+            logger.info(
+                "SQL attempt %d for %d rejected by the verifier: %s",
+                attempt + 1, year, feedback,
+            )
+        return sql, problems
+
+    async def _check_for_year(
+        self,
+        sql: str,
+        hits: list[Hit],
+        year: int,
+        variable_years: dict[str, list[int]],
+    ) -> list[verify.Problem]:
+        """`verify.check` for one year: that year's codes and missing-data
+        codes, that year's table, and only variables asked that year."""
+        return verify.check(
+            sql,
+            verify.codebook_from_hits(hits, year),
+            verify.sentinels_from_hits(hits, year),
+            table=sql_gen._table_name(year),
+            variable_years=variable_years,
+            year=year,
+            categorical=verify.categorical_from_hits(hits, year),
+        )
+
+    async def _hits_for_year(
+        self,
+        sql: str,
+        hits: list[Hit],
+        year: int,
+        variable_years: dict[str, list[int]],
+    ) -> list[Hit]:
+        """That year's retrieved hits plus that year's edition of every
+        variable the query uses, so its codes are checked against the right
+        codebook even when retrieval for that year did not return it."""
+        own = [hit for hit in hits if hit.survey_year == year]
+        have = {hit.variable_name for hit in own}
+        wanted = [
+            name
+            for name in verify.variables_used(sql, variable_years)
+            if name not in have and year in variable_years.get(name.lower(), [])
+        ]
+        if wanted:
+            found = await db.run_db(
+                vector_store.get_variables_by_name, wanted, survey_year=year
+            )
+            own += [hit for hit in found if hit.survey_year == year]
+        for hit in own:
+            if not hit.years_available:
+                hit.years_available = list(variable_years.get(hit.variable_name.lower(), []))
+        return own
+
     async def _verified_statistics_per_year(
         self,
         question: str,
@@ -857,44 +891,139 @@ class Orchestrator:
         years: list[int],
         missing_years: list[int],
         sql_state: dict,
+        primary: Hit | None = None,
+        prefer: list[str] | None = None,
     ) -> AsyncIterator[tuple[dict, str | None]]:
-        """A comparison across years, run as the existing single-year
-        verified-statistics path once per year, never as one query spanning
-        years it cannot verify at once.
+        """A comparison across years: one verified, read-only query per year,
+        stacked into one table with a year column.
 
-        This answers "how does X compare between 2019 and 2023" with each
-        year's own verified figure, plainly labelled, and an explicit
-        statement that no test of whether the difference is real rather than
-        chance is computed — that needs survey-design-aware software this
-        tool does not have. It does not attempt the covariate-adjusted or
-        causal comparison a full research question may also be asking for;
-        that remains out of scope regardless of which years are available.
+        - SQL is generated once, for the latest requested year in which the
+          main variable (`primary`, the judge's choice) was asked, and the
+          same query is run against each other year's table. Years are then
+          compared on identical logic, and the free-tier request budget pays
+          for one generation instead of one per year.
+        - Each year's query passes the verifier against that year's
+          codebook. A year that fails is regenerated once from that year's
+          own candidates; a year where a variable was not asked is named,
+          with no number.
+        - Code writes every sentence with a number in it. No test of whether
+          a difference between years is real rather than chance is computed:
+          that needs survey-design-aware software this tool does not have.
         """
-        for index, year in enumerate(years):
-            heading = f"**{year}**\n" if index == 0 else f"\n\n**{year}**\n"
-            yield events.token(heading), heading
-
-            year_hits = [hit for hit in hits if hit.survey_year == year] or hits
-            per_year_state: dict = {"sql": None, "verified": None, "notes": None}
-            async for event, chunk in self._verified_statistics(
-                question, year_hits, year, per_year_state, year_assumed=False
-            ):
-                if chunk is not None:
-                    chunk = f"{chunk}"
-                yield event, chunk
-            # The last year run is what query_log records; recording every
-            # year's SQL would need a schema change this does not make.
-            sql_state.update(per_year_state)
-
-        closing: list[str] = []
-        if missing_years:
-            closing.append(_year_coverage_note(missing_years))
-        closing.append(
-            "This does not include a test of whether the difference between "
-            "years is larger than would happen by chance; that needs "
-            "survey-design-aware statistical software, not this tool."
+        variable_years = await db.run_db(vector_store.all_variable_years)
+        primary_years = (
+            variable_years.get(primary.variable_name.lower(), []) if primary else []
         )
-        text = "\n\n" + " ".join(closing)
+        asked = [y for y in years if y in primary_years]
+        template_year = max(asked) if asked else max(years)
+
+        runs: dict[int, _YearRun] = {}
+        template: str | None = None
+        for year in [template_year] + sorted(y for y in years if y != template_year):
+            run = _YearRun(year)
+            runs[year] = run
+            if not await db.run_db(vector_store.survey_table_exists, year):
+                run.status = "no_table"
+                continue
+            if primary_years and year not in primary_years:
+                run.status = "not_asked"
+                run.note = (
+                    f"{primary.variable_name} was asked only in "  # type: ignore[union-attr]
+                    f"{verify._years_text(primary_years)}."
+                )
+                continue
+            if template is None:
+                year_hits = [hit for hit in hits if hit.survey_year == year]
+                run.sql, run.problems = await self._generate_verified(
+                    question, year_hits, year, variable_years, prefer=prefer
+                )
+                run.hits = await self._hits_for_year(run.sql, year_hits, year, variable_years)
+                template = run.sql
+            else:
+                run.sql = sql_gen.retarget(template, year)
+                run.hits = await self._hits_for_year(run.sql, hits, year, variable_years)
+                run.problems = await self._check_for_year(
+                    run.sql, run.hits, year, variable_years
+                )
+                if run.problems and not _not_asked(run.problems):
+                    # The shared query does not fit this year's codebook
+                    # (codes differ): write one from this year's own codes.
+                    run.sql, run.problems = await self._generate_verified(
+                        question,
+                        run.hits,
+                        year,
+                        variable_years,
+                        feedback=[p.message for p in run.problems],
+                        prefer=prefer,
+                    )
+                    run.hits = await self._hits_for_year(run.sql, run.hits, year, variable_years)
+            if run.problems:
+                if _not_asked(run.problems):
+                    run.status = "not_asked"
+                    run.note = " ".join(
+                        f"{p.column} was asked only in "
+                        f"{verify._years_text(variable_years.get((p.column or '').lower(), []))}."
+                        for p in run.problems
+                    )
+                else:
+                    run.status = "not_verified"
+                    run.note = " ".join(dict.fromkeys(p.message for p in run.problems))
+                continue
+            try:
+                result = await db.run_db(readonly_store.execute, run.sql)
+            except readonly_store.ReadOnlyExecutionError as exc:
+                logger.warning("verified SQL for %d failed to execute: %s", year, exc)
+                run.status = "failed"
+                run.problems = [verify.Problem("execution_error", str(exc))]
+                continue
+            if present.is_empty(result.rows):
+                run.status = "empty"
+                continue
+            run.presented = present.present_result(
+                result.columns, result.rows, sql=run.sql, hits=run.hits, year=year
+            )
+            run.truncated = result.truncated
+            run.status = "answered"
+
+        ordered = [runs[y] for y in sorted(runs)]
+        answered = [run for run in ordered if run.status == "answered"]
+
+        # Citations: every variable an answered query used, once.
+        cited: dict[str, Citation] = {}
+        for run in answered:
+            for hit in present.variables_in(run.sql, run.hits):
+                cited.setdefault(hit.variable_name, hit.to_citation())
+        if cited:
+            sql_state["citations"] = list(cited.values())
+            yield events.citations(list(cited.values())), None
+
+        for run in ordered:
+            if run.sql:
+                yield (
+                    events.sql(
+                        run.sql,
+                        verified=not run.problems,
+                        problems=[p.message for p in run.problems],
+                    ),
+                    None,
+                )
+
+        stacked = _stack(answered)
+        if stacked is not None:
+            columns, rows = stacked
+            yield events.result(columns, rows, sql_gen.WEIGHT_COLUMN), None
+
+        # query_log and "explain that" keep the generated (template) query.
+        template_run = runs[template_year]
+        sql_state["sql"] = template_run.sql or (answered[0].sql if answered else None)
+        sql_state["verified"] = bool(answered)
+        sql_state["notes"] = [
+            dict(p.to_dict(), year=run.year) for run in ordered for p in run.problems
+        ] or None
+        if answered:
+            sql_state["answered"] = True
+
+        text = _per_year_text(ordered, stacked is not None, missing_years)
         for chunk in _chunk(text):
             yield events.token(chunk), chunk
 
@@ -992,6 +1121,46 @@ def _retrieved_summary(hits: list[Hit]) -> list[dict]:
 ConceptVerdict = tuple[Verdict, "Hit | None", str, "list[Hit]"]
 
 
+def _chosen_names(
+    best_hits: list[Hit], concept_verdicts: dict[str, ConceptVerdict] | None
+) -> list[str]:
+    """The judge's picks: its best variables for an undivided question, or
+    each measured part's closest variable for a decomposed one."""
+    if concept_verdicts:
+        picks = [
+            closest.variable_name
+            for verdict, closest, _, _ in concept_verdicts.values()
+            if verdict != "ABSENT" and closest is not None
+        ]
+    else:
+        picks = [hit.variable_name for hit in best_hits]
+    return list(dict.fromkeys(picks))
+
+
+def _shortlist(
+    question: str,
+    verdict: Verdict,
+    best_hits: list[Hit],
+    hits: list[Hit],
+    concept_verdicts: dict[str, ConceptVerdict] | None,
+    hits_by_concept: dict[str, list[Hit]],
+) -> list[dict]:
+    """Shortlist groups for the `candidates` event: one for an undivided
+    question, one per qualifying part of a decomposed one."""
+    if concept_verdicts:
+        groups = [
+            shortlist.build_group(
+                concept, v, best, retrieval.for_judge(hits_by_concept.get(concept, []))
+            )
+            for concept, (v, _closest, _why, best) in concept_verdicts.items()
+        ]
+    else:
+        groups = [
+            shortlist.build_group(question, verdict, best_hits, retrieval.for_judge(hits))
+        ]
+    return [group.to_dict() for group in groups if group is not None]
+
+
 def _aggregate_verdict(concept_verdicts: dict[str, ConceptVerdict]) -> Verdict:
     """ABSENT only if every concept came back ABSENT.
 
@@ -1058,6 +1227,85 @@ def _citations_from_concept_verdicts(
 #: exist as real NHIS years but use the pre-redesign format and are not
 #: loaded by this version's parser, which only reads 2019 and later.
 _REDESIGN_YEAR = 2019
+
+
+@dataclass
+class _YearRun:
+    """One year of a multi-year statistics answer."""
+
+    year: int
+    sql: str = ""
+    problems: list[verify.Problem] = field(default_factory=list)
+    hits: list[Hit] = field(default_factory=list)
+    presented: present.Presented | None = None
+    truncated: bool = False
+    #: answered | not_asked | not_verified | no_table | empty | failed
+    status: str = ""
+    note: str = ""
+
+
+def _not_asked(problems: list[verify.Problem]) -> bool:
+    return bool(problems) and all(p.kind == "column_not_in_year" for p in problems)
+
+
+def _stack(answered: list[_YearRun]) -> tuple[list[str], list[list]] | None:
+    """One table with a year column, from every answered year whose table
+    has the same columns as the first. None when nothing was answered.
+    Years whose table is shaped differently are described in the text."""
+    if not answered:
+        return None
+    headers = answered[0].presented.columns  # type: ignore[union-attr]
+    rows: list[list] = []
+    for run in answered:
+        if run.presented.columns != headers:  # type: ignore[union-attr]
+            continue
+        rows.extend([run.year, *row] for row in run.presented.rows)  # type: ignore[union-attr]
+    return ["Survey year", *headers], rows
+
+
+def _per_year_text(
+    runs: list[_YearRun], stacked: bool, missing_years: list[int]
+) -> str:
+    """The prose of a multi-year answer, all written by code. Each answered
+    year gets its own sentence; every other year says why it has no number."""
+    parts: list[str] = []
+    answered = [run for run in runs if run.status == "answered"]
+    if answered and stacked:
+        parts.append("Results for each survey year, from the same query run on each year's data:")
+    for run in answered:
+        summary = run.presented.summary  # type: ignore[union-attr]
+        if run.truncated:
+            summary += f" Only the first {readonly_store.MAX_ROWS} rows are shown."
+        parts.append(f"**{run.year}**: {summary}")
+
+    reasons = {
+        "not_asked": "not asked that year",
+        "not_verified": "the query did not pass verification",
+        "no_table": "that year's survey data is not loaded",
+        "empty": "the query matched no respondents",
+        "failed": "the query could not be run",
+    }
+    for status, reason in reasons.items():
+        group = [run for run in runs if run.status == status]
+        if not group:
+            continue
+        years = ", ".join(str(run.year) for run in group)
+        details = " ".join(dict.fromkeys(run.note for run in group if run.note))
+        parts.append(
+            f"No figure for {years}: {reason}. {details}".rstrip()
+        )
+
+    if missing_years:
+        parts.append(_year_coverage_note(missing_years))
+    if len(answered) >= 2:
+        parts.append(
+            "This does not include a test of whether the difference between "
+            "years is larger than would happen by chance; that needs "
+            "survey-design-aware statistical software, not this tool."
+        )
+    elif not answered:
+        parts.append("No year produced a verified figure, so no number is shown.")
+    return "\n\n".join(parts)
 
 
 def _year_coverage_note(missing_years: list[int]) -> str:
