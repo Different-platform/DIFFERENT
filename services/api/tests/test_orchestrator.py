@@ -60,6 +60,8 @@ class FakeEmbedder:
         del text
         return [0.0] * 768
 
+    encode_query = encode_one
+
 
 @pytest.fixture
 def pipeline(monkeypatch):
@@ -149,6 +151,25 @@ def pipeline(monkeypatch):
             if state["compound"] and concept in state["concept_hits"]:
                 return list(state["concept_hits"][concept])
             return list(state["hits"])
+        if operation is vector_store.lexeme_frequencies:
+            return state.get("lexeme_frequencies", (3000, {}))
+        if operation is vector_store.lexemes_of:
+            return args[0].lower().split()
+        if operation is vector_store.search_keywords:
+            state.setdefault("keyword_terms", []).append(args[0])
+            return list(state.get("keyword_hits", {}).get(state["last_embedded"], []))
+        if operation is vector_store.get_variables_by_name:
+            # Like the real lookup: that year's row when it exists, else
+            # every year the variable exists in.
+            named = state.get("named", {})
+            year = kwargs.get("survey_year")
+            found = []
+            for name in args[0]:
+                rows = named.get(name, [])
+                rows = rows if isinstance(rows, list) else [rows]
+                in_year = [h for h in rows if h.survey_year == year]
+                found.extend(in_year or rows)
+            return found
         if operation is vector_store.survey_table_exists:
             return state["survey_table_exists"]
         if operation is vector_store.loaded_survey_years:
@@ -160,6 +181,11 @@ def pipeline(monkeypatch):
         if operation is vector_store.years_for_variable:
             name = args[0]
             return state.get("years_by_variable", {}).get(name, [])
+        if operation is vector_store.all_variable_years:
+            return dict(state.get("variable_years", {}))
+        if operation is vector_store.years_for_variables:
+            known = state.get("years_by_variables", {})
+            return {name: known[name] for name in args[0] if name in known}
         if operation is readonly_store.execute:
             order.append("execute")
             return state["sql_result"]
@@ -193,6 +219,16 @@ def pipeline(monkeypatch):
         state["decompose_calls"] += 1
         return state["concepts"] or [question]
 
+    async def fake_route_with_terms(question, *, gateway):
+        return router.Route(
+            intent=await fake_route(question, gateway=gateway),
+            survey_terms=tuple(state.get("survey_terms", ())),
+        )
+
+    async def fake_decompose_with_terms(question, *, gateway):
+        concepts = await fake_decompose(question, gateway=gateway)
+        return concepts, dict(state.get("concept_terms", {}))
+
     async def fake_judge(question, hits_arg, *, gateway):
         del gateway
         order.append("judge")
@@ -203,20 +239,24 @@ def pipeline(monkeypatch):
         return verdict, closest, "because", ([closest] if closest else [])
 
     async def fake_compose(question, hits_arg, verdict, *, gateway):
-        del question, hits_arg, verdict, gateway
+        del question, verdict, gateway
+        state["compose_hits"] = [h.variable_name for h in hits_arg]
         order.append("generate")
         for token in ["Answer ", "about ", "FDSCAT4_A."]:
             yield token
 
-    async def fake_sql_gen(question, survey_year, hits_arg, *, gateway, feedback=None):
+    async def fake_sql_gen(question, survey_year, hits_arg, *, gateway, feedback=None, prefer=None):
         del question, survey_year, gateway, feedback
+        state.setdefault("sql_gen_prefer", []).append(prefer)
         state["sql_gen_hits"] = [h.variable_name for h in hits_arg]
         order.append("sql_gen")
         return state["generated_sql"]
 
+    retrieval.reset_lexeme_cache()
     monkeypatch.setattr(orch.db, "run_db", fake_run_db)
     monkeypatch.setattr(rewrite, "to_standalone", fake_rewrite)
     monkeypatch.setattr(router, "classify", fake_route)
+    monkeypatch.setattr(router, "route", fake_route_with_terms)
     monkeypatch.setattr(retrieval, "embed_question", fake_embed)
     monkeypatch.setattr(judge, "classify_presence", fake_judge)
     monkeypatch.setattr(generate, "compose", fake_compose)
@@ -228,6 +268,7 @@ def pipeline(monkeypatch):
     monkeypatch.setattr(cite_explain, "compose", fake_cite_explain_compose)
     monkeypatch.setattr(decompose, "looks_compound", fake_looks_compound)
     monkeypatch.setattr(decompose, "decompose", fake_decompose)
+    monkeypatch.setattr(decompose, "decompose_with_terms", fake_decompose_with_terms)
 
     return {"order": order, "state": state, "db_ops": db_ops}
 
@@ -333,6 +374,24 @@ async def test_property_3_related_carries_exactly_the_top_candidate(pipeline):
     citations = citation_events[0]["citations"]
     assert len(citations) == 1
     assert citations[0]["variable_name"] == "FDSCAT4_A"
+
+
+async def test_related_answer_is_written_from_the_judges_variable(pipeline):
+    """The card and the text must name the same variable. The judge can pick
+    a candidate other than the top search hit (loneliness: the judge chose
+    SOCSCLPAR_A while the text was written from LSROTATE_FLG)."""
+    state = pipeline["state"]
+    question = "Does NHIS measure loneliness?"
+    chosen = state["hits"][1]
+    # The question is searched as itself and as its bare topic.
+    for concept in (question, "loneliness"):
+        state["concept_verdicts"][concept] = ("RELATED", chosen, "closest", [chosen])
+
+    events = await run(pipeline, question)
+
+    cited = next(e for e in events if e["type"] == "citations")["citations"]
+    assert [c["variable_name"] for c in cited] == ["FDSRUNOUT_A"]
+    assert state["compose_hits"] == ["FDSRUNOUT_A"]
 
 
 async def test_data_intent_without_loaded_microdata_returns_no_number(pipeline):
@@ -455,7 +514,7 @@ async def test_gateway_failure_yields_error_and_logs_it(pipeline, monkeypatch):
         del question, gateway
         raise LLMGatewayError("provider timeout")
 
-    monkeypatch.setattr(router, "classify", exploding_route)
+    monkeypatch.setattr(router, "route", exploding_route)
 
     events = await run(pipeline)
     event_types = types_of(events)
@@ -496,6 +555,43 @@ async def test_codebook_question_without_a_year_stays_cross_year(pipeline):
     assert pipeline["state"]["searched_year"] is None
 
 
+async def test_codebook_question_ignores_the_year_selector(pipeline):
+    pipeline["state"]["intent"] = "codebook"
+    await run(pipeline, "Does NHIS ask about sleep duration?", survey_year=2023)
+    assert set(pipeline["state"]["searched_years"]) == {None}
+
+
+async def test_citations_carry_the_years_a_variable_was_asked(pipeline):
+    state = pipeline["state"]
+    state["intent"] = "codebook"
+    state["years_by_variables"] = {"FDSCAT4_A": [2019, 2020, 2021, 2022, 2023]}
+    state["hits"] = [make_hit("FDSCAT4_A", 0.62)]
+    events = await run(pipeline, "How is food insecurity measured?", survey_year=None)
+    cited = next(e for e in events if e["type"] == "citations")["citations"]
+    assert cited[0]["years"] == [2019, 2020, 2021, 2022, 2023]
+
+
+async def test_a_keyword_only_match_reaches_the_judge(pipeline, monkeypatch):
+    """Vector search alone ranked AFVET_A 225th for veteran status."""
+    state = pipeline["state"]
+    state["intent"] = "codebook"
+    state["lexeme_frequencies"] = (3000, {"veteran": 10})
+    question = "Does NHIS ask about veteran status?"
+    state["keyword_hits"] = {
+        question: [make_hit("AFVET_A", 0.2)],
+        "veteran status": [make_hit("AFVET_A", 0.2)],
+    }
+    seen: list[list[str]] = []
+
+    async def judge_records(question, hits_arg, *, gateway):
+        seen.append([h.variable_name for h in hits_arg])
+        return "MEASURED", hits_arg[0], "why", [hits_arg[0]]
+
+    monkeypatch.setattr(judge, "classify_presence", judge_records)
+    await run(pipeline, question)
+    assert any("AFVET_A" in names for names in seen)
+
+
 async def test_rejected_sql_gets_one_repair_attempt(pipeline):
     """A first attempt that fails verification is retried once with feedback."""
     state = pipeline["state"]
@@ -517,8 +613,8 @@ async def test_empty_result_is_never_presented_as_a_number(pipeline):
     state["intent"] = "data"
     state["survey_table_exists"] = True
     state["generated_sql"] = (
-        "SELECT SUM(FDSCAT4_A * WTFA_A) / SUM(WTFA_A) AS weighted_mean "
-        "FROM survey_2023 WHERE FDSCAT4_A NOT IN (7)"
+        "SELECT SUM(CASE WHEN FDSCAT4_A = 1 THEN WTFA_A ELSE 0 END) / SUM(WTFA_A) "
+        "AS proportion FROM survey_2023 WHERE FDSCAT4_A NOT IN (7)"
     )
     state["sql_result"] = readonly_store.SqlResult(
         columns=["weighted_mean"], rows=[[None]]
@@ -952,22 +1048,93 @@ async def test_years_outside_the_loaded_range_produce_a_coverage_note(pipeline):
     assert "not been surveyed or released" in answer
 
 
-async def test_a_two_year_statistics_question_runs_the_stats_path_per_year(pipeline):
+def _fds_hit(year: int) -> Hit:
+    hit = make_hit("FDSCAT4_A", 0.6)
+    hit.survey_year = year
+    return hit
+
+
+def _multi_year_state(state, years_asked=(2019, 2020, 2021, 2022, 2023)):
+    state["intent"] = "data"
+    state["survey_table_exists"] = True
+    state["variable_years"] = {"fdscat4_a": list(years_asked), "wtfa_a": [2019, 2020, 2021, 2022, 2023]}
+    state["named"] = {"FDSCAT4_A": [_fds_hit(y) for y in years_asked]}
+    state["hits"] = [_fds_hit(2023)]
+    state["generated_sql"] = (
+        "SELECT FDSCAT4_A, SUM(WTFA_A) AS weighted_count FROM survey_2023 "
+        "WHERE FDSCAT4_A NOT IN (7) GROUP BY FDSCAT4_A"
+    )
+    state["sql_result"] = readonly_store.SqlResult(
+        columns=["fdscat4_a", "weighted_count"], rows=[[1, 100.0], [2, 50.0]]
+    )
+
+
+async def test_a_two_year_statistics_question_runs_one_query_per_year(pipeline):
+    """Generated once, run against each year's table, stacked with a year column."""
+    state = pipeline["state"]
+    _multi_year_state(state)
+
+    events = await run(pipeline, "compare food security in 2019 against 2023")
+    answer = answer_of(events)
+
+    assert pipeline["order"].count("sql_gen") == 1
+    assert pipeline["order"].count("execute") == 2
+    sqls = [e["sql"] for e in events if e["type"] == "sql"]
+    assert [("survey_2019" in q["sql"], q["verified"]) for q in sqls] == [(True, True), (False, True)]
+    assert "survey_2023" in sqls[1]["sql"]
+    result = next(e for e in events if e["type"] == "result")["result"]
+    assert result["columns"][0] == "Survey year"
+    assert [row[0] for row in result["rows"]] == [2019, 2019, 2023, 2023]
+    assert "**2019**:" in answer and "**2023**:" in answer
+    assert "statistical software" in answer
+
+
+async def test_a_year_the_variable_was_not_asked_is_named_with_no_number(pipeline):
+    state = pipeline["state"]
+    _multi_year_state(state, years_asked=(2021, 2023))
+
+    events = await run(pipeline, "How has food security changed over time?")
+    answer = answer_of(events)
+
+    sqls = [e["sql"]["sql"] for e in events if e["type"] == "sql"]
+    assert len(sqls) == 2  # 2021 and 2023 only
+    assert "No figure for 2019, 2020, 2022: not asked that year." in answer
+    assert answer.count("FDSCAT4_A was asked only in 2021 and 2023.") == 1
+    result = next(e for e in events if e["type"] == "result")["result"]
+    assert sorted({row[0] for row in result["rows"]}) == [2021, 2023]
+
+
+async def test_a_year_whose_codes_differ_gets_its_own_query(pipeline):
+    """2019's FDSCAT4_A here has no code 7, so the shared query fails there
+    and that year alone is regenerated."""
+    state = pipeline["state"]
+    _multi_year_state(state)
+    old_2019 = _fds_hit(2019)
+    old_2019.value_labels = [vl for vl in old_2019.value_labels if vl.code != 7]
+    state["named"]["FDSCAT4_A"][0] = old_2019
+
+    events = await run(pipeline, "compare food security in 2019 against 2023")
+
+    assert pipeline["order"].count("sql_gen") == 3  # 2023, then 2019 twice
+    sql_2019 = next(e["sql"] for e in events if e["type"] == "sql")
+    assert sql_2019["verified"] is False
+    assert "No figure for 2019: the query did not pass verification." in answer_of(events)
+
+
+async def test_a_variable_from_another_year_is_not_run_against_this_year(pipeline):
+    """K6SPD_A exists only in 2021. With the selector on 2023 the query must
+    not run, must say which year it was asked, and must not burn a repair."""
     state = pipeline["state"]
     state["intent"] = "data"
     state["survey_table_exists"] = True
-    state["generated_sql"] = "SELECT 1"
-    state["sql_result"] = readonly_store.SqlResult(columns=["x"], rows=[[1]])
-
-    events = await run(pipeline, "compare the figure in 2019 against 2023")
-    answer = answer_of(events)
-
-    assert "**2019**" in answer
-    assert "**2023**" in answer
-    # sql_gen ran once per year via the ordinary verified-statistics path,
-    # not once for a query that tried to span two years at once.
-    assert pipeline["order"].count("sql_gen") == 2
-    assert "statistical software" in answer
+    state["variable_years"] = {"k6spd_a": [2021], "wtfa_a": [2019, 2020, 2021, 2022, 2023]}
+    state["generated_sql"] = (
+        "SELECT SUM(K6SPD_A * WTFA_A) / SUM(WTFA_A) AS weighted_mean FROM survey_2023"
+    )
+    events = await run(pipeline, "What is the average K6SPD_A?", survey_year=2023)
+    assert pipeline["order"].count("sql_gen") == 1
+    assert "execute" not in pipeline["order"]
+    assert "K6SPD_A was not asked in 2023; it was asked in 2021." in answer_of(events)
 
 
 async def test_when_no_requested_year_is_loaded_the_single_year_default_is_used(pipeline):
@@ -996,7 +1163,7 @@ async def test_usage_limit_is_reported_as_such_with_the_wait(pipeline, monkeypat
         del question, gateway
         raise LLMRateLimitError("cap", retry_after_seconds=582, daily=True)
 
-    monkeypatch.setattr(router, "classify", limited_route)
+    monkeypatch.setattr(router, "route", limited_route)
 
     events = await run(pipeline)
     error = next(e for e in events if e["type"] == "error")["message"]
@@ -1006,3 +1173,139 @@ async def test_usage_limit_is_reported_as_such_with_the_wait(pipeline, monkeypat
     assert types_of(events)[-1] == "done"
     # Recorded as a failed turn, not as if it had succeeded.
     assert pipeline["state"]["logged"][0]["verdict"] is None
+
+
+async def test_survey_terms_reach_retrieval_without_extra_judge_calls(pipeline, monkeypatch):
+    """Phrasings are extra search lists for a concept, never extra concepts:
+    each concept costs a judge call, and the free tier has 100 a day."""
+    state = pipeline["state"]
+    state["intent"] = "codebook"
+    question = "Does NHIS measure loneliness?"
+    seen: dict = {}
+    real_retrieve = retrieval.retrieve
+
+    async def recording_retrieve(*args, **kwargs):
+        seen.update(kwargs)
+        return await real_retrieve(*args, **kwargs)
+
+    monkeypatch.setattr(retrieval, "retrieve", recording_retrieve)
+    await run(pipeline, question)
+    judged_without = pipeline["order"].count("judge")
+
+    pipeline["order"].clear()
+    state["survey_terms"] = ("social and emotional support",)
+    await run(pipeline, question)
+
+    assert seen["survey_terms"] == {
+        question: ("social and emotional support",),
+        "loneliness": ("social and emotional support",),
+    }
+    assert pipeline["order"].count("judge") == judged_without
+
+
+async def test_related_sends_a_shortlist_after_the_citation(pipeline):
+    state = pipeline["state"]
+    state["verdict"] = "RELATED"
+    events = await run(pipeline, "Does NHIS measure loneliness?")
+    kinds = types_of(events)
+    assert kinds.index("citations") < kinds.index("candidates") < kinds.index("token")
+    group = next(e for e in events if e["type"] == "candidates")["groups"][0]
+    assert [c["variable_name"] for c in group["candidates"]] == ["FDSCAT4_A", "FDSRUNOUT_A"]
+    assert group["candidates"][0]["chosen"] is True
+    # The citation stays the single closest variable (Requirement 3.3).
+    cited = next(e for e in events if e["type"] == "citations")["citations"]
+    assert len(cited) == 1
+
+
+async def test_absent_and_single_pick_measured_send_no_shortlist(pipeline):
+    for verdict in ("ABSENT", "MEASURED"):
+        pipeline["state"]["verdict"] = verdict
+        events = await run(pipeline, "How is food insecurity measured?")
+        assert "candidates" not in types_of(events), verdict
+
+
+async def test_each_part_of_a_decomposed_question_gets_its_own_shortlist(pipeline):
+    state = pipeline["state"]
+    state["intent"] = "codebook"
+    state["compound"] = True
+    state["concepts"] = ["loneliness", "sex"]
+    lonely = [make_hit("SOCSCLPAR_A"), make_hit("SUPPORT_A")]
+    state["concept_hits"] = {"loneliness": lonely, "sex": [make_hit("SEX_A")]}
+    state["concept_verdicts"] = {
+        "loneliness": ("RELATED", lonely[1], "closest", [lonely[1]]),
+        "sex": ("MEASURED", make_hit("SEX_A"), "direct", [make_hit("SEX_A")]),
+    }
+    events = await run(pipeline, "Is loneliness measured, and is it broken down by sex?")
+    groups = next(e for e in events if e["type"] == "candidates")["groups"]
+    assert [g["concept"] for g in groups] == ["loneliness"]
+    assert [c["variable_name"] for c in groups[0]["candidates"]] == ["SUPPORT_A", "SOCSCLPAR_A"]
+
+
+
+async def test_an_average_of_answer_codes_is_never_shown(pipeline):
+    """"Stress level over the years" produced SUM(K6SPD_A * WTFA_A) / SUM(WTFA_A),
+    an average of 1 = distress / 2 = none."""
+    state = pipeline["state"]
+    state["intent"] = "data"
+    state["survey_table_exists"] = True
+    state["generated_sql"] = (
+        "SELECT SUM(FDSCAT4_A * WTFA_A) / SUM(WTFA_A) AS weighted_mean "
+        "FROM survey_2023 WHERE FDSCAT4_A NOT IN (7)"
+    )
+    events = await run(pipeline, "What is the average food security level?")
+    assert "execute" not in pipeline["order"]
+    assert pipeline["order"].count("sql_gen") == 2  # rejected, then repaired once
+    assert "holds answer codes" in answer_of(events)
+
+
+async def test_scope_only_concepts_are_not_searched(pipeline):
+    state = pipeline["state"]
+    state["intent"] = "codebook"
+    state["compound"] = True
+    state["concepts"] = ["psychological distress", "age 18 years and older", "survey year (2019-2023)"]
+    await run(pipeline, "How has psychological distress among adults changed in 2019-2023?")
+    assert state["last_embedded"] == "psychological distress"
+    assert {c for c in state.get("concept_verdicts", {})} <= {"psychological distress"}
+
+
+async def test_the_judge_sees_each_variable_once_across_years(pipeline, monkeypatch):
+    """A five-year search returned every variable once per year; the judge
+    prompt grew past the free tier's 8,000 tokens a minute."""
+    state = pipeline["state"]
+    state["intent"] = "codebook"
+    question = "How has distress changed between 2019 and 2023?"
+    state["year_hits"] = {
+        (question, year): [_year_hit(f"V{i}_A", year) for i in range(12)]
+        for year in (2019, 2020, 2021, 2022, 2023)
+    }
+    seen: list[list[str]] = []
+
+    async def judge_records(q, hits_arg, *, gateway):
+        seen.append([h.variable_name for h in hits_arg])
+        return "MEASURED", hits_arg[0], "why", [hits_arg[0]]
+
+    monkeypatch.setattr(judge, "classify_presence", judge_records)
+    await run(pipeline, question)
+    assert seen and all(len(names) == len(set(names)) <= retrieval.JUDGE_LIMIT for names in seen)
+
+
+
+async def test_the_figure_uses_the_variable_the_answer_cites(pipeline):
+    """The card cited ANXFREQ_A, GAD71_A and K6SPD_A, but the SQL computed
+    PHQ43_A, asked only in 2023, so four of five years had no figure."""
+    state = pipeline["state"]
+    _multi_year_state(state)
+    await run(pipeline, "compare food security in 2019 against 2023")
+    assert state["sql_gen_prefer"] == [["FDSCAT4_A"]]
+
+
+async def test_a_derived_measure_gets_no_variable_hint(pipeline):
+    state = pipeline["state"]
+    state["intent"] = "data"
+    state["survey_table_exists"] = True
+    state["fetchable"] = {
+        "HEIGHTTC_A": make_hit("HEIGHTTC_A", 1.0),
+        "WEIGHTLBTC_A": make_hit("WEIGHTLBTC_A", 1.0),
+    }
+    await run(pipeline, "What is the average body mass index of adults?")
+    assert state["sql_gen_prefer"] == [None, None]

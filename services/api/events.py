@@ -50,6 +50,13 @@ def citations(items: list[Citation]) -> dict:
     }
 
 
+def candidates(groups: list[dict]) -> dict:
+    """The shortlist (rag/shortlist.py): per concept, 2-5 variables the
+    judge considered, its picks marked `chosen`. Sent after `citations`,
+    never for ABSENT. Readers that do not know this event ignore it."""
+    return {"type": "candidates", "groups": _json_safe(groups)}
+
+
 def sql(query: str, *, verified: bool, problems: list[str]) -> dict:
     """Reserved for the verified-statistics phase.
 

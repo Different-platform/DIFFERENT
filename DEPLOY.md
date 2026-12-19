@@ -65,7 +65,7 @@ Set these variables on the Railway service (**Variables** tab):
 | `DATABASE_URL` | Supabase connection string (port 5432, new password) |
 | `GROQ_API_KEY` | the new Groq key |
 | `GROQ_MODEL` | `openai/gpt-oss-120b` |
-| `EMBEDDING_MODEL` | `sentence-transformers/all-mpnet-base-v2` (must match the index) |
+| `EMBEDDING_MODEL` | `sentence-transformers/all-mpnet-base-v2` (column `embedding`) or `intfloat/e5-base-v2` (column `embedding_v2`, after migration 004 and `python -m jobs.ingest.backfill_embeddings --column embedding_v2`). Switching back is changing this value; the API refuses to start on an incomplete column |
 | `FRONTEND_ORIGIN` | the web app URL(s), comma-separated, e.g. `https://differ.vercel.app,https://differ.example.org` |
 | `API_SHARED_SECRET` | a long random string (only if you deploy `apps/web`, see step 4) |
 | `RATE_LIMIT_MAX`, `RATE_LIMIT_WINDOW_SECONDS` | optional, defaults 50 per 3600 s |
@@ -121,6 +121,41 @@ The browser only talks to Vercel; Vercel's server calls the API with the shared 
 4. If you used Option B: `curl -X POST https://<railway>/api/chat -H 'Content-Type: application/json' -d '{"question":"hi"}'` should return **401**.
 
 These numbers were recomputed independently from the raw NHIS CSV; any other value for the same question is wrong.
+
+---
+
+## 6. Switching to hybrid retrieval (e5-base-v2)
+
+Hybrid search (names + vectors + keywords) and the stricter SQL checks need no
+database change and ship with the code. The better embedding model needs a second
+vector column. Do the steps in order; until step 4 the live site keeps searching
+the old column.
+
+**Connecting.** `db.<ref>.supabase.co` is IPv6-only. From a network without IPv6
+(check: `curl -6 https://ipv6.google.com`), use the **session pooler** string from
+Supabase → Connect → Session pooler (port 5432), not the transaction pooler (6543).
+
+1. **Migrate** (adds an empty column, two indexes and a small table; seconds):
+   `DATABASE_URL=<supabase> .venv/bin/python db/run_migrations.py`
+2. **Backfill** (one transaction; about 3 minutes):
+   `DATABASE_URL=<supabase> .venv/bin/python -m jobs.ingest.backfill_embeddings --column embedding_v2 --dry-run`, then without `--dry-run`.
+   Check: `SELECT count(*), count(embedding_v2) FROM codebook_variables;` gives
+   3057 and 3057.
+3. **Deploy the API** from this branch. The image holds both models.
+4. **Switch:** on Railway set `EMBEDDING_MODEL=intfloat/e5-base-v2` and restart.
+   `/api/health` must show `"embedding_column": "embedding_v2"`. If the column were
+   incomplete the API would refuse to start, and Railway keeps the old deployment.
+5. **Verify** with section 5 above, plus: *"Does NHIS measure loneliness?"*
+   (RELATED, social-support variables asked 2020–2021, shortlist shown); *"Does NHIS
+   ask about sleep duration?"* with the selector on 2023 (MEASURED, `SLPHOURS_A`);
+   *"What was the average BMI of adults from 2019 to 2023?"* (27.82, 27.96, 27.90,
+   27.96, 28.03).
+6. **Rollback** is setting `EMBEDDING_MODEL=sentence-transformers/all-mpnet-base-v2`
+   and restarting. The old column is untouched. Rolling back the code itself is
+   redeploying `main`; the new column and table are ignored by it.
+
+Rebuild the Vercel UI too (the shortlist card and per-year SQL cards). An old UI
+keeps working against the new API: it ignores the `candidates` event.
 
 ---
 

@@ -36,3 +36,57 @@ def test_results_are_sorted_by_similarity_descending():
 
 def test_empty_input_returns_empty_output():
     assert dedupe_by_variable_and_year([]) == []
+
+
+def test_administrative_flags_and_design_variables_are_non_substantive():
+    from services.api.store.vector_store import is_non_substantive
+
+    assert is_non_substantive("LSROTATE_FLG")
+    assert is_non_substantive("hhrespsa_flg")
+    assert is_non_substantive("WTFA_A")
+    # Data-processing flags a researcher may need stay searchable.
+    assert not is_non_substantive("IMPINCFLG_A")
+    assert not is_non_substantive("SUPPORT_A")
+
+
+async def test_all_years_search_returns_distinct_variables(monkeypatch):
+    """The same variable from five years must not fill every candidate slot."""
+    from services.api.rag import retrieval
+    from services.api.store import db, vector_store
+
+    requested: list[int] = []
+    rows = [
+        _hit(name, year, 0.9 - i * 0.01)
+        for i, (name, year) in enumerate(
+            [(n, y) for n in ("A", "B", "C", "D", "E", "F", "G", "H", "I")
+             for y in (2019, 2020, 2021, 2022, 2023)]
+        )
+    ]
+
+    async def fake_run_db(operation, *args, **kwargs):
+        if operation is vector_store.search_variables:
+            requested.append(kwargs["limit"])
+            return rows[: kwargs["limit"]]
+        if operation is vector_store.lexeme_frequencies:
+            return (3000, {})
+        if operation is vector_store.lexemes_of:
+            return args[0].lower().split()
+        if operation is vector_store.search_keywords:
+            return []
+        if operation is vector_store.years_for_variables:
+            return {}
+        raise AssertionError(operation)
+
+    retrieval.reset_lexeme_cache()
+
+    async def fake_embed(text, embedder):
+        return [0.0]
+
+    monkeypatch.setattr(db, "run_db", fake_run_db)
+    monkeypatch.setattr(retrieval, "embed_question", fake_embed)
+    result = await retrieval.retrieve(
+        "food insecurity", ["food insecurity"], intent="codebook",
+        survey_year=None, embedder=None,
+    )
+    assert requested == [retrieval.CANDIDATE_POOL * retrieval.ALL_YEARS_OVERFETCH]
+    assert [h.variable_name for h in result.hits] == list("ABCDEFGH")

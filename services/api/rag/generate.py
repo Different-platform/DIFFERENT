@@ -19,6 +19,7 @@ from collections.abc import AsyncIterator
 
 from services.api.domain import Citation, Hit, Verdict
 from services.api.llm.gateway import LLMGateway, Message
+from services.api.rag import scope
 from services.api.rag.style import PLAIN_LANGUAGE
 
 #: NHIS variable names are upper-case, 3+ chars, usually suffixed `_A`.
@@ -122,6 +123,9 @@ def format_context(hits: list[Hit], *, max_labels: int = 10) -> str:
             f"  Section: {hit.section_name or 'unknown'} "
             f"(page {hit.page}, survey year {hit.survey_year})",
         ]
+        years = scope.years_asked_text(hit.years_available)
+        if years:
+            lines.append(f"  {years}")
         if hit.question_text:
             lines.append(f"  Survey question: {hit.question_text}")
         if hit.universe_description:

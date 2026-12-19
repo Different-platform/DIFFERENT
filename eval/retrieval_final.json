@@ -1,0 +1,2926 @@
+{
+  "summary": {
+    "selector-2023": {
+      "scored": 45,
+      "top1": 23,
+      "top1_rate": 0.5111,
+      "top5": 38,
+      "top5_rate": 0.8444,
+      "top10": 38,
+      "top10_rate": 0.8444,
+      "not_found": 6
+    },
+    "all-years": {
+      "scored": 45,
+      "top1": 23,
+      "top1_rate": 0.5111,
+      "top5": 38,
+      "top5_rate": 0.8444,
+      "top10": 38,
+      "top10_rate": 0.8444,
+      "not_found": 6
+    }
+  },
+  "scores": [
+    {
+      "id": "a01-loneliness",
+      "condition": "selector-2023",
+      "expect_verdict": "RELATED",
+      "group_ranks": [
+        4
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "Does NHIS measure loneliness?",
+        "loneliness"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "HHSTAT_A",
+        "SOCERRNDS_A",
+        "IHS_A",
+        "SAD_A",
+        "PRTNRSEX_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "a02-loneliness-isolation",
+      "condition": "selector-2023",
+      "expect_verdict": "RELATED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "Does NHIS measure loneliness or social isolation?",
+        "loneliness or social isolation"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "CMPSUPPORT_A",
+        "SOCSCLPAR_A",
+        "CLSWRKNOS1_A",
+        "HHSTAT_A",
+        "CLSWRKNOSD_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "a03-sleep-duration",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "Does NHIS ask about sleep duration?",
+        "sleep duration"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "SLPFLL_A",
+        "SLPHOURS_A",
+        "SLPMED_A",
+        "PHQ83_A",
+        "SLPSTY_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "a04-spd-over-time",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        2
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "How have levels of serious psychological distress changed over time?"
+      ],
+      "search_years": [
+        2019,
+        2020,
+        2021,
+        2022,
+        2023
+      ],
+      "top": [
+        "CMPSUPPORT_A",
+        "K6SPD_A",
+        "PHQ42_A",
+        "PHQ82_A",
+        "DIBCSTRESS_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "a05-spd-past-5-years",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "How have levels of experienced serious psychological distress reported in the NHIS changed over the past 5 years?"
+      ],
+      "search_years": [
+        2019,
+        2020,
+        2021,
+        2022,
+        2023
+      ],
+      "top": [
+        "K6SPD_A",
+        "MHTHRPY_A",
+        "TBIEVAL_A",
+        "CERVICRES_A",
+        "NUMCAN_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "a06-spd-race-covid-long",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        null,
+        1,
+        1,
+        null,
+        2
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "serious psychological distress",
+        "race (Black or White)",
+        "survey year",
+        "educational attainment",
+        "type of health insurance"
+      ],
+      "search_years": [
+        2019,
+        2023
+      ],
+      "top": [
+        "EDUC_A",
+        "HIKIND01_A",
+        "HIKIND10_A",
+        "INTV_MON",
+        "INTV_QRT"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": false,
+        "10": false
+      }
+    },
+    {
+      "id": "a07-k6spd-by-name",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "What is the average value of K6SPD_A for each survey year?"
+      ],
+      "search_years": [
+        2019,
+        2020,
+        2021,
+        2022,
+        2023
+      ],
+      "top": [
+        "K6SPD_A",
+        "INTV_MON",
+        "INTV_QRT",
+        "AGEP_A",
+        "FAMINCTC_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "a08-telehealth-race",
+      "condition": "selector-2023",
+      "expect_verdict": "RELATED",
+      "group_ranks": [
+        1,
+        2
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "telehealth use",
+        "race/ethnicity",
+        "self\u2011reported health status",
+        "survey year (pre\u20112020 vs post\u20112020)"
+      ],
+      "search_years": [
+        2020
+      ],
+      "top": [
+        "CMPSUPPORT_A",
+        "HISP_A",
+        "NUMCAN_A",
+        "VIRAPP12M_A",
+        "DEPEV_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "a09-insurance-poverty",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1,
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "adult (age 18+)",
+        "any health insurance coverage",
+        "survey year 2022",
+        "household income below poverty line"
+      ],
+      "search_years": [
+        2022
+      ],
+      "top": [
+        "PCNTLT18TC",
+        "CVDVAC2Y_A",
+        "HICOV_A",
+        "PCNT18UPTC",
+        "RATCAT_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "a10-bmi-mean",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        11,
+        2
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "What's the weighted mean BMI for adults in 2023?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "BMICAT_A",
+        "WEIGHTLBTC_A",
+        "HHSTAT_A",
+        "DISAB3_A",
+        "IMPNUM_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": false,
+        "10": false
+      }
+    },
+    {
+      "id": "a11-bmi-categories",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "Can you provide the weighted mean BMI for adults in 2023 broken down categorically?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "BMICAT_A",
+        "INJBONES_A",
+        "WEIGHTLBTC_A",
+        "IMPNUM_A",
+        "WORKHEALTH_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "a12-food-insecurity-missing",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "How many respondents have missing data for the food insecurity variables?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "FDSCAT4_A",
+        "FDSCAT3_A",
+        "FDSSKIPDYS_A",
+        "FDSRUNOUT_A",
+        "FDSNEDAYS_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "a13-food-recode-choice",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "adult 4-category food security status",
+        "adult 3-category food security status"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "FDSCAT3_A",
+        "FDSCAT4_A",
+        "FDSNOTEAT_A",
+        "FDSRUNOUT_A",
+        "FDSLESS_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "a14-firearm-own",
+      "condition": "selector-2023",
+      "expect_verdict": "ABSENT",
+      "group_ranks": [],
+      "nice_ranks": {
+        "HRFIREEV_A": 2
+      },
+      "concepts": [
+        "What percentage of adults own a firearm?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "HRFIRE12M_A",
+        "HRFIREEV_A",
+        "HRFIRETOTR_A",
+        "HRFIREPROT_A",
+        "PCNTADWFP1_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": false,
+        "10": false
+      }
+    },
+    {
+      "id": "a15-firearm-household",
+      "condition": "selector-2023",
+      "expect_verdict": "ABSENT",
+      "group_ranks": [],
+      "nice_ranks": {
+        "HRFIREEV_A": null
+      },
+      "concepts": [
+        "Is there anything on household firearm ownership?"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "PCNTTC",
+        "REGION",
+        "MLTFAMFLG_A",
+        "PCNT18UPTC",
+        "PCNTLT18TC"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": false,
+        "10": false
+      }
+    },
+    {
+      "id": "a16-video-games",
+      "condition": "selector-2023",
+      "expect_verdict": "ABSENT",
+      "group_ranks": [],
+      "nice_ranks": {},
+      "concepts": [
+        "How many hours per week do adults spend playing video games?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "EMPWRKFT1_A",
+        "EMPWKHRS3_A",
+        "SPOUSWKFT_A",
+        "PRTNRWKFT_A",
+        "HRJBEXP4HR_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": false,
+        "10": false
+      }
+    },
+    {
+      "id": "w01-veteran",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        3
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "Does NHIS ask about veteran status?",
+        "veteran status"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "VAHOSP_A",
+        "INCOTHR_A",
+        "VADISB_A",
+        "AFVET_A",
+        "VACAREEV_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w02-uninsured",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        4
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "What share of adults have no health insurance?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "HINOTYR_A",
+        "RSNHIJOB_A",
+        "RSNHIMISS_A",
+        "NOTCOV_A",
+        "RSNHIOTH_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w03-hispanic",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "Is Hispanic origin recorded?"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "HISDETP_A",
+        "HISP_A",
+        "HISPALLP_A",
+        "SASPPHISP_A",
+        "PLNWRKR2_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w04-smoking",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        4
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "What percent of adults currently smoke cigarettes?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "SMKNOW_A",
+        "CIGNOW_A",
+        "CIG30D_A",
+        "SMKCIGST_A",
+        "SMKEV_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w05-vaping",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "How common is vaping among adults?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "ECIGNOW_A",
+        "ECIGEV_A",
+        "SMKECIGST_A",
+        "HRJBEXPTB_A",
+        "MENTHOLC_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w06-disability",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "How many adults have a disability?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "DISAB3_A",
+        "PCNTADWFP1_A",
+        "PCNTADWKP1_A",
+        "SSISSDIDSB_A",
+        "VADISB_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w07-diabetes",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        3
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "What was the prevalence of diabetes among adults in 2022?"
+      ],
+      "search_years": [
+        2022
+      ],
+      "top": [
+        "DIBAGETC_A",
+        "DIFYRSTC1_A",
+        "DIBEV_A",
+        "DIBTYPE_A",
+        "PREDIB_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w08-high-blood-pressure",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "Does NHIS measure high blood pressure?",
+        "high blood pressure"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "HYP12M_A",
+        "HYPDIF_A",
+        "HYPMED_A",
+        "HYPEV_A",
+        "BPLAST_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w09-flu-shot",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        3
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "How many adults got a flu shot in the past year?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "SHTFLUM_A",
+        "SHTFLUY_A",
+        "SHTFLU12M_A",
+        "FLUPREG_A",
+        "PREGFLUYR_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w10-usual-care",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "Do adults have a regular doctor or place they go for care?"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "USUALPL_A",
+        "USPLKIND_A",
+        "SODANO_A",
+        "WORKHEALTH_A",
+        "WELLNESS_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w11-cost-skipped-care",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        4
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "How many people skipped medical care because they couldn't afford it?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "RXSK12M_A",
+        "RSNHICOST_A",
+        "FDSBALANCE_A",
+        "MEDDL12M_A",
+        "MEDNG12M_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w12-dentist",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "When did adults last see a dentist?"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "DENPREV_A",
+        "DRKADVISE_A",
+        "DRKADVISE1_A",
+        "CHIROPAIN_A",
+        "CHIROHLTH_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w13-orientation",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "Is sexual orientation asked?"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "ORIENT_A",
+        "SEX_A",
+        "PRTNRSEX_A",
+        "SPOUSESEX_A",
+        "HISP_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w14-rural",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "Does the survey record whether people live in rural areas?"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "URBRRL",
+        "REGION",
+        "SPOUSLIV_A",
+        "INTV_QRT",
+        "HISP_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w15-self-rated-health",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "How do adults rate their overall health?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "PHSTAT_A",
+        "LSATIS4_A",
+        "WELLNESS_A",
+        "GAD2SCREEN_A",
+        "PHQ2SCREEN_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w16-chronic-pain",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        3
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "How often do adults have chronic pain?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "PAIAFFM3M_A",
+        "PAIWKLM3M_A",
+        "PAIFRQ3M_A",
+        "PAIAMNT_A",
+        "PAIBACK3M_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w17-hearing-older",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        3,
+        null
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "How common is trouble hearing among older adults?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "AHEARST1_A",
+        "HEARAIDFR_A",
+        "HEARINGDF_A",
+        "HEARAID_A",
+        "HRTINPROB_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": false,
+        "10": false
+      }
+    },
+    {
+      "id": "w18-snap",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "How many adults receive SNAP benefits?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "FSNAP30D_A",
+        "FSNAP12M_A",
+        "FWIC12M_A",
+        "SSISSDIDSB_A",
+        "PCNTADWFP1_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w19-depression",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "Does NHIS measure depression symptoms?",
+        "depression symptoms"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "PHQCAT_A",
+        "GADCAT_A",
+        "LONGCVD_A",
+        "DEPEV_A",
+        "DEPLEVEL_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w20-anxiety",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "Is anxiety measured?"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "GADCAT_A",
+        "ANXFREQ_A",
+        "PHQ43_A",
+        "ANXMED_A",
+        "ANXLEVEL_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w21-alcohol",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        null
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "How much alcohol do adults drink?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "BALDIZZ_A",
+        "CIGNOW_A",
+        "BFALLTIMES_A",
+        "WELLNESS_A",
+        "PCNTADLT_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": false,
+        "10": false
+      }
+    },
+    {
+      "id": "w22-opioids",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        null
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "What share of adults used prescription opioids in the past year?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "MHRX_A",
+        "RXSK12M_A",
+        "RXLS12M_A",
+        "RX12M_A",
+        "RXDL12M_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": false,
+        "10": false
+      }
+    },
+    {
+      "id": "w23-memory",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        3
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "Does NHIS ask about memory problems?",
+        "memory problems"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "COGFRQDFF_A",
+        "COGTYPEDFF_A",
+        "DEMENEV_A",
+        "COGAMTDFF_A",
+        "COGMEMDFF_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w24-covid-vaccine",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        4
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "What were COVID-19 vaccination rates among adults?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "CVDVAC1M1_A",
+        "SHTCVD19NM1_A",
+        "CVDVAC1Y1_A",
+        "SHTCVD191_A",
+        "EVERCOVD_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w25-telehealth",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "Does NHIS ask about telehealth or video doctor visits?",
+        "telehealth or video doctor visits"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "VIRAPP12M_A",
+        "VIRAPPCVD_A",
+        "WELLNESS_A",
+        "LASTDR_A",
+        "HOMEHC12M_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w26-asthma",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "How many adults have asthma?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "ASEV_A",
+        "ASTILL_A",
+        "ASAT12M_A",
+        "ASER12M_A",
+        "COPDEV_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w27-cancer",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "ever had cancer",
+        "whether people have ever had cancer"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "FHCANEV_A",
+        "CANEV_A",
+        "FHBCANEV_A",
+        "BLOODCAN_A",
+        "FHOVCANEV_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "m01-obesity-race-years",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1,
+        3
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "What was obesity prevalence by race from 2019 to 2023?"
+      ],
+      "search_years": [
+        2019,
+        2020,
+        2021,
+        2022,
+        2023
+      ],
+      "top": [
+        "BMICAT_A",
+        "SASPPRACE_A",
+        "RACEALLP_A",
+        "HISPALLP_A",
+        "HISP_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "m02-smoking-education-sex",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        3,
+        1,
+        2
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "How does current smoking differ by education level and sex in 2022?"
+      ],
+      "search_years": [
+        2022
+      ],
+      "top": [
+        "MAXEDUCP_A",
+        "SEX_A",
+        "SMKCIGST_A",
+        "SMKQTY_A",
+        "SPOUSESEX_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "m03-diabetes-poverty-region",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        null,
+        2,
+        5
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "How do diabetes rates vary by poverty level and region?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "DIBAGETC_A",
+        "RATCAT_A",
+        "DIFYRSTC1_A",
+        "POVRATTC_A",
+        "REGION"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": false,
+        "10": false
+      }
+    },
+    {
+      "id": "m04-uninsured-hispanic-age",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        5,
+        1,
+        null
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "What was the uninsured rate by Hispanic origin and age group in 2021?"
+      ],
+      "search_years": [
+        2021
+      ],
+      "top": [
+        "HISP_A",
+        "HISPALLP_A",
+        "HISDETP_A",
+        "SASPPHISP_A",
+        "NOTCOV_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": false,
+        "10": false
+      }
+    },
+    {
+      "id": "m05-food-insecurity-veterans",
+      "condition": "selector-2023",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        2,
+        3
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "food insecurity",
+        "veteran status"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "FDSRUNOUT_A",
+        "VAHOSP_A",
+        "FDSCAT3_A",
+        "VADISB_A",
+        "AFVET_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "x01-pets",
+      "condition": "selector-2023",
+      "expect_verdict": "ABSENT",
+      "group_ranks": [],
+      "nice_ranks": {},
+      "concepts": [
+        "Does NHIS ask about pet ownership?",
+        "pet ownership"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "HOUTENURE_A",
+        "PCNTTC",
+        "ANIMALWLK_A",
+        "MEDICAID_A",
+        "MEDICARE_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": false,
+        "10": false
+      }
+    },
+    {
+      "id": "x02-gambling",
+      "condition": "selector-2023",
+      "expect_verdict": "ABSENT",
+      "group_ranks": [],
+      "nice_ranks": {},
+      "concepts": [
+        "Does NHIS measure gambling?",
+        "gambling"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "PXCHNG1_A",
+        "EMPWRKLSW1_A",
+        "HISP_A",
+        "AGEP_A",
+        "MAFLG_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": false,
+        "10": false
+      }
+    },
+    {
+      "id": "a01-loneliness",
+      "condition": "all-years",
+      "expect_verdict": "RELATED",
+      "group_ranks": [
+        4
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "Does NHIS measure loneliness?",
+        "loneliness"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "HHSTAT_A",
+        "SOCERRNDS_A",
+        "IHS_A",
+        "SAD_A",
+        "PRTNRSEX_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "a02-loneliness-isolation",
+      "condition": "all-years",
+      "expect_verdict": "RELATED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "Does NHIS measure loneliness or social isolation?",
+        "loneliness or social isolation"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "CMPSUPPORT_A",
+        "SOCSCLPAR_A",
+        "CLSWRKNOS1_A",
+        "HHSTAT_A",
+        "CLSWRKNOSD_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "a03-sleep-duration",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "Does NHIS ask about sleep duration?",
+        "sleep duration"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "SLPFLL_A",
+        "SLPHOURS_A",
+        "SLPMED_A",
+        "PHQ83_A",
+        "SLPSTY_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "a04-spd-over-time",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        2
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "How have levels of serious psychological distress changed over time?"
+      ],
+      "search_years": [
+        2019,
+        2020,
+        2021,
+        2022,
+        2023
+      ],
+      "top": [
+        "CMPSUPPORT_A",
+        "K6SPD_A",
+        "PHQ42_A",
+        "PHQ82_A",
+        "DIBCSTRESS_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "a05-spd-past-5-years",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "How have levels of experienced serious psychological distress reported in the NHIS changed over the past 5 years?"
+      ],
+      "search_years": [
+        2019,
+        2020,
+        2021,
+        2022,
+        2023
+      ],
+      "top": [
+        "K6SPD_A",
+        "MHTHRPY_A",
+        "TBIEVAL_A",
+        "CERVICRES_A",
+        "NUMCAN_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "a06-spd-race-covid-long",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        null,
+        1,
+        1,
+        null,
+        2
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "serious psychological distress",
+        "race (Black or White)",
+        "survey year",
+        "educational attainment",
+        "type of health insurance"
+      ],
+      "search_years": [
+        2019,
+        2023
+      ],
+      "top": [
+        "EDUC_A",
+        "HIKIND01_A",
+        "HIKIND10_A",
+        "INTV_MON",
+        "INTV_QRT"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": false,
+        "10": false
+      }
+    },
+    {
+      "id": "a07-k6spd-by-name",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "What is the average value of K6SPD_A for each survey year?"
+      ],
+      "search_years": [
+        2019,
+        2020,
+        2021,
+        2022,
+        2023
+      ],
+      "top": [
+        "K6SPD_A",
+        "INTV_MON",
+        "INTV_QRT",
+        "AGEP_A",
+        "FAMINCTC_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "a08-telehealth-race",
+      "condition": "all-years",
+      "expect_verdict": "RELATED",
+      "group_ranks": [
+        1,
+        2
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "telehealth use",
+        "race/ethnicity",
+        "self\u2011reported health status",
+        "survey year (pre\u20112020 vs post\u20112020)"
+      ],
+      "search_years": [
+        2020
+      ],
+      "top": [
+        "CMPSUPPORT_A",
+        "HISP_A",
+        "NUMCAN_A",
+        "VIRAPP12M_A",
+        "DEPEV_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "a09-insurance-poverty",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1,
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "adult (age 18+)",
+        "any health insurance coverage",
+        "survey year 2022",
+        "household income below poverty line"
+      ],
+      "search_years": [
+        2022
+      ],
+      "top": [
+        "PCNTLT18TC",
+        "CVDVAC2Y_A",
+        "HICOV_A",
+        "PCNT18UPTC",
+        "RATCAT_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "a10-bmi-mean",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        11,
+        2
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "What's the weighted mean BMI for adults in 2023?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "BMICAT_A",
+        "WEIGHTLBTC_A",
+        "HHSTAT_A",
+        "DISAB3_A",
+        "IMPNUM_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": false,
+        "10": false
+      }
+    },
+    {
+      "id": "a11-bmi-categories",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "Can you provide the weighted mean BMI for adults in 2023 broken down categorically?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "BMICAT_A",
+        "INJBONES_A",
+        "WEIGHTLBTC_A",
+        "IMPNUM_A",
+        "WORKHEALTH_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "a12-food-insecurity-missing",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "How many respondents have missing data for the food insecurity variables?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "FDSCAT4_A",
+        "FDSCAT3_A",
+        "FDSSKIPDYS_A",
+        "FDSRUNOUT_A",
+        "FDSNEDAYS_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "a13-food-recode-choice",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "adult 4-category food security status",
+        "adult 3-category food security status"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "FDSCAT3_A",
+        "FDSCAT4_A",
+        "FDSNOTEAT_A",
+        "FDSRUNOUT_A",
+        "FDSLESS_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "a14-firearm-own",
+      "condition": "all-years",
+      "expect_verdict": "ABSENT",
+      "group_ranks": [],
+      "nice_ranks": {
+        "HRFIREEV_A": 2
+      },
+      "concepts": [
+        "What percentage of adults own a firearm?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "HRFIRE12M_A",
+        "HRFIREEV_A",
+        "HRFIRETOTR_A",
+        "HRFIREPROT_A",
+        "PCNTADWFP1_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": false,
+        "10": false
+      }
+    },
+    {
+      "id": "a15-firearm-household",
+      "condition": "all-years",
+      "expect_verdict": "ABSENT",
+      "group_ranks": [],
+      "nice_ranks": {
+        "HRFIREEV_A": null
+      },
+      "concepts": [
+        "Is there anything on household firearm ownership?"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "PCNTTC",
+        "REGION",
+        "MLTFAMFLG_A",
+        "PCNT18UPTC",
+        "PCNTLT18TC"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": false,
+        "10": false
+      }
+    },
+    {
+      "id": "a16-video-games",
+      "condition": "all-years",
+      "expect_verdict": "ABSENT",
+      "group_ranks": [],
+      "nice_ranks": {},
+      "concepts": [
+        "How many hours per week do adults spend playing video games?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "EMPWRKFT1_A",
+        "EMPWKHRS3_A",
+        "SPOUSWKFT_A",
+        "PRTNRWKFT_A",
+        "HRJBEXP4HR_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": false,
+        "10": false
+      }
+    },
+    {
+      "id": "w01-veteran",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        3
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "Does NHIS ask about veteran status?",
+        "veteran status"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "VAHOSP_A",
+        "INCOTHR_A",
+        "VADISB_A",
+        "AFVET_A",
+        "VACAREEV_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w02-uninsured",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        4
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "What share of adults have no health insurance?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "HINOTYR_A",
+        "RSNHIJOB_A",
+        "RSNHIMISS_A",
+        "NOTCOV_A",
+        "RSNHIOTH_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w03-hispanic",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "Is Hispanic origin recorded?"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "HISDETP_A",
+        "HISP_A",
+        "HISPALLP_A",
+        "SASPPHISP_A",
+        "PLNWRKR2_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w04-smoking",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        4
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "What percent of adults currently smoke cigarettes?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "SMKNOW_A",
+        "CIGNOW_A",
+        "CIG30D_A",
+        "SMKCIGST_A",
+        "SMKEV_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w05-vaping",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "How common is vaping among adults?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "ECIGNOW_A",
+        "ECIGEV_A",
+        "SMKECIGST_A",
+        "HRJBEXPTB_A",
+        "MENTHOLC_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w06-disability",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "How many adults have a disability?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "DISAB3_A",
+        "PCNTADWFP1_A",
+        "PCNTADWKP1_A",
+        "SSISSDIDSB_A",
+        "VADISB_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w07-diabetes",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        3
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "What was the prevalence of diabetes among adults in 2022?"
+      ],
+      "search_years": [
+        2022
+      ],
+      "top": [
+        "DIBAGETC_A",
+        "DIFYRSTC1_A",
+        "DIBEV_A",
+        "DIBTYPE_A",
+        "PREDIB_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w08-high-blood-pressure",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "Does NHIS measure high blood pressure?",
+        "high blood pressure"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "HYP12M_A",
+        "HYPDIF_A",
+        "HYPMED_A",
+        "HYPEV_A",
+        "BPLAST_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w09-flu-shot",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        3
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "How many adults got a flu shot in the past year?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "SHTFLUM_A",
+        "SHTFLUY_A",
+        "SHTFLU12M_A",
+        "FLUPREG_A",
+        "PREGFLUYR_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w10-usual-care",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "Do adults have a regular doctor or place they go for care?"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "USUALPL_A",
+        "USPLKIND_A",
+        "SODANO_A",
+        "WORKHEALTH_A",
+        "WELLNESS_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w11-cost-skipped-care",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        4
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "How many people skipped medical care because they couldn't afford it?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "RXSK12M_A",
+        "RSNHICOST_A",
+        "FDSBALANCE_A",
+        "MEDDL12M_A",
+        "MEDNG12M_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w12-dentist",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "When did adults last see a dentist?"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "DENPREV_A",
+        "DRKADVISE_A",
+        "DRKADVISE1_A",
+        "CHIROPAIN_A",
+        "CHIROHLTH_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w13-orientation",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "Is sexual orientation asked?"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "ORIENT_A",
+        "SEX_A",
+        "PRTNRSEX_A",
+        "SPOUSESEX_A",
+        "HISP_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w14-rural",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "Does the survey record whether people live in rural areas?"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "URBRRL",
+        "REGION",
+        "SPOUSLIV_A",
+        "INTV_QRT",
+        "HISP_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w15-self-rated-health",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "How do adults rate their overall health?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "PHSTAT_A",
+        "LSATIS4_A",
+        "WELLNESS_A",
+        "GAD2SCREEN_A",
+        "PHQ2SCREEN_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w16-chronic-pain",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        3
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "How often do adults have chronic pain?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "PAIAFFM3M_A",
+        "PAIWKLM3M_A",
+        "PAIFRQ3M_A",
+        "PAIAMNT_A",
+        "PAIBACK3M_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w17-hearing-older",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        3,
+        null
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "How common is trouble hearing among older adults?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "AHEARST1_A",
+        "HEARAIDFR_A",
+        "HEARINGDF_A",
+        "HEARAID_A",
+        "HRTINPROB_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": false,
+        "10": false
+      }
+    },
+    {
+      "id": "w18-snap",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "How many adults receive SNAP benefits?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "FSNAP30D_A",
+        "FSNAP12M_A",
+        "FWIC12M_A",
+        "SSISSDIDSB_A",
+        "PCNTADWFP1_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w19-depression",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "Does NHIS measure depression symptoms?",
+        "depression symptoms"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "PHQCAT_A",
+        "GADCAT_A",
+        "LONGCVD_A",
+        "DEPEV_A",
+        "DEPLEVEL_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w20-anxiety",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "Is anxiety measured?"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "GADCAT_A",
+        "ANXFREQ_A",
+        "PHQ43_A",
+        "ANXMED_A",
+        "ANXLEVEL_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w21-alcohol",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        null
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "How much alcohol do adults drink?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "BALDIZZ_A",
+        "CIGNOW_A",
+        "BFALLTIMES_A",
+        "WELLNESS_A",
+        "PCNTADLT_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": false,
+        "10": false
+      }
+    },
+    {
+      "id": "w22-opioids",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        null
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "What share of adults used prescription opioids in the past year?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "MHRX_A",
+        "RXSK12M_A",
+        "RXLS12M_A",
+        "RX12M_A",
+        "RXDL12M_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": false,
+        "10": false
+      }
+    },
+    {
+      "id": "w23-memory",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        3
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "Does NHIS ask about memory problems?",
+        "memory problems"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "COGFRQDFF_A",
+        "COGTYPEDFF_A",
+        "DEMENEV_A",
+        "COGAMTDFF_A",
+        "COGMEMDFF_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w24-covid-vaccine",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        4
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "What were COVID-19 vaccination rates among adults?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "CVDVAC1M1_A",
+        "SHTCVD19NM1_A",
+        "CVDVAC1Y1_A",
+        "SHTCVD191_A",
+        "EVERCOVD_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w25-telehealth",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "Does NHIS ask about telehealth or video doctor visits?",
+        "telehealth or video doctor visits"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "VIRAPP12M_A",
+        "VIRAPPCVD_A",
+        "WELLNESS_A",
+        "LASTDR_A",
+        "HOMEHC12M_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w26-asthma",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "How many adults have asthma?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "ASEV_A",
+        "ASTILL_A",
+        "ASAT12M_A",
+        "ASER12M_A",
+        "COPDEV_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "w27-cancer",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "ever had cancer",
+        "whether people have ever had cancer"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "FHCANEV_A",
+        "CANEV_A",
+        "FHBCANEV_A",
+        "BLOODCAN_A",
+        "FHOVCANEV_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": true,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "m01-obesity-race-years",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        1,
+        3
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "What was obesity prevalence by race from 2019 to 2023?"
+      ],
+      "search_years": [
+        2019,
+        2020,
+        2021,
+        2022,
+        2023
+      ],
+      "top": [
+        "BMICAT_A",
+        "SASPPRACE_A",
+        "RACEALLP_A",
+        "HISPALLP_A",
+        "HISP_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "m02-smoking-education-sex",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        3,
+        1,
+        2
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "How does current smoking differ by education level and sex in 2022?"
+      ],
+      "search_years": [
+        2022
+      ],
+      "top": [
+        "MAXEDUCP_A",
+        "SEX_A",
+        "SMKCIGST_A",
+        "SMKQTY_A",
+        "SPOUSESEX_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "m03-diabetes-poverty-region",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        null,
+        2,
+        5
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "How do diabetes rates vary by poverty level and region?"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "DIBAGETC_A",
+        "RATCAT_A",
+        "DIFYRSTC1_A",
+        "POVRATTC_A",
+        "REGION"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": false,
+        "10": false
+      }
+    },
+    {
+      "id": "m04-uninsured-hispanic-age",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        5,
+        1,
+        null
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "What was the uninsured rate by Hispanic origin and age group in 2021?"
+      ],
+      "search_years": [
+        2021
+      ],
+      "top": [
+        "HISP_A",
+        "HISPALLP_A",
+        "HISDETP_A",
+        "SASPPHISP_A",
+        "NOTCOV_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": false,
+        "10": false
+      }
+    },
+    {
+      "id": "m05-food-insecurity-veterans",
+      "condition": "all-years",
+      "expect_verdict": "MEASURED",
+      "group_ranks": [
+        2,
+        3
+      ],
+      "nice_ranks": {},
+      "concepts": [
+        "food insecurity",
+        "veteran status"
+      ],
+      "search_years": [
+        2023
+      ],
+      "top": [
+        "FDSRUNOUT_A",
+        "VAHOSP_A",
+        "FDSCAT3_A",
+        "VADISB_A",
+        "AFVET_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": true,
+        "10": true
+      }
+    },
+    {
+      "id": "x01-pets",
+      "condition": "all-years",
+      "expect_verdict": "ABSENT",
+      "group_ranks": [],
+      "nice_ranks": {},
+      "concepts": [
+        "Does NHIS ask about pet ownership?",
+        "pet ownership"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "HOUTENURE_A",
+        "PCNTTC",
+        "ANIMALWLK_A",
+        "MEDICAID_A",
+        "MEDICARE_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": false,
+        "10": false
+      }
+    },
+    {
+      "id": "x02-gambling",
+      "condition": "all-years",
+      "expect_verdict": "ABSENT",
+      "group_ranks": [],
+      "nice_ranks": {},
+      "concepts": [
+        "Does NHIS measure gambling?",
+        "gambling"
+      ],
+      "search_years": [
+        null
+      ],
+      "top": [
+        "PXCHNG1_A",
+        "EMPWRKLSW1_A",
+        "HISP_A",
+        "AGEP_A",
+        "MAFLG_A"
+      ],
+      "decompose_cached": true,
+      "passed_at": {
+        "1": false,
+        "5": false,
+        "10": false
+      }
+    }
+  ]
+}

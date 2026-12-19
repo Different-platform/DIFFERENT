@@ -179,6 +179,23 @@ def test_retrieval_excludes_design_variables(db_conn):
     assert leaked == set(), f"design variables leaked into retrieval: {leaked}"
 
 
+def test_retrieval_excludes_administrative_flags(db_conn):
+    """LSROTATE_FLG (2021 only) ranked first for "loneliness" and was offered
+    as the closest related item. No *_FLG variable may be a candidate, at any
+    position, while *FLG_A data-processing flags stay searchable."""
+    from services.api.store import vector_store
+
+    total = db_conn.execute(
+        "SELECT count(*) FROM codebook_variables WHERE survey_year = 2021"
+    ).fetchone()[0]
+    hits = vector_store.search_variables(
+        db_conn, [1.0] + [0.0] * 767, survey_year=2021, limit=total
+    )
+    names = {h.variable_name for h in hits}
+    assert not {n for n in names if n.endswith("_FLG")}
+    assert "IMPINCFLG_A" in names
+
+
 @pytest.mark.parametrize("year", [2019, 2020, 2021, 2022, 2023])
 def test_year_filtered_search_returns_the_requested_number_of_rows(db_conn, year):
     """A year filter must not shrink the candidate list.
@@ -193,3 +210,55 @@ def test_year_filtered_search_returns_the_requested_number_of_rows(db_conn, year
     hits = vector_store.search_variables(db_conn, probe, survey_year=year, limit=10)
     assert len(hits) == 10
     assert {h.survey_year for h in hits} == {year}
+
+
+def test_years_for_variables_reports_partial_availability(db_conn):
+    from services.api.store import vector_store
+
+    years = vector_store.years_for_variables(
+        db_conn, ["SUPPORT_A", "K6SPD_A", "AGEP_A", "NOT_A_VARIABLE"]
+    )
+    assert years["SUPPORT_A"] == [2020, 2021]
+    assert years["K6SPD_A"] == [2021]
+    assert years["AGEP_A"] == [2019, 2020, 2021, 2022, 2023]
+    assert "NOT_A_VARIABLE" not in years
+
+
+def test_keyword_search_finds_rare_words_and_respects_exclusions(db_conn):
+    from services.api.store import vector_store
+
+    probe = [1.0] + [0.0] * 767
+    hits = vector_store.search_keywords(
+        db_conn, {"opioid": 5.0}, probe, survey_year=2020, limit=20
+    )
+    names = [h.variable_name for h in hits]
+    assert "OPD12M_A" in names
+    assert {h.survey_year for h in hits} == {2020}
+    assert all(-1.0 <= h.similarity <= 1.0 for h in hits)
+    assert vector_store.search_keywords(db_conn, {}, probe) == []
+    flagged = vector_store.search_keywords(
+        db_conn, {"rotat": 5.0}, probe, survey_year=2021, limit=50
+    )
+    assert "LSROTATE_FLG" not in {h.variable_name for h in flagged}
+
+
+def test_named_variables_are_found_outside_the_selected_year(db_conn):
+    from services.api.store import vector_store
+
+    hits = vector_store.get_variables_by_name(
+        db_conn, ["k6spd_a", "BMICAT_A", "NOT_A_VARIABLE", "LSROTATE_FLG"], survey_year=2023
+    )
+    assert [(h.variable_name, h.survey_year) for h in hits] == [
+        ("K6SPD_A", 2021),
+        ("BMICAT_A", 2023),
+    ]
+    assert hits[0].value_labels
+
+
+def test_lexeme_statistics_match_the_stored_text(db_conn):
+    from services.api.store import vector_store
+
+    total, frequencies = vector_store.lexeme_frequencies(db_conn)
+    assert total >= 3000
+    assert 0 < frequencies["veteran"] < frequencies["health"]
+    assert vector_store.lexemes_of(db_conn, "the veterans' poverty") == ["poverti", "veteran"]

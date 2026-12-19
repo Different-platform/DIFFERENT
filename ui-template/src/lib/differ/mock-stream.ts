@@ -1,4 +1,5 @@
 import type {
+  CandidateGroup,
   Citation,
   NumericResult,
   RouteIntent,
@@ -10,6 +11,7 @@ export type StreamEvent =
   | { type: "route"; route: RouteIntent }
   | { type: "verdict"; verdict: Verdict }
   | { type: "citations"; citations: Citation[] }
+  | { type: "candidates"; groups: CandidateGroup[] }
   | { type: "sql"; sql: SqlResult }
   | { type: "result"; result: NumericResult } // only when sql.verified
   | { type: "token"; text: string }
@@ -23,6 +25,7 @@ interface Scenario {
   verdict: Verdict;
   content: string;
   citations?: Citation[];
+  candidates?: CandidateGroup[];
   sql?: SqlResult;
   result?: NumericResult;
 }
@@ -79,9 +82,40 @@ const SUPPORT_CITATION: Citation = {
   section: "Social Support",
   page: 211,
   survey_year: 2021,
+  years: [2020, 2021],
   description: "How often adult gets the social and emotional support needed.",
   question_text:
     "How often do you get the social and emotional support you need? Always, usually, sometimes, rarely, or never?",
+};
+
+const LONELINESS_SHORTLIST: CandidateGroup = {
+  concept: "loneliness",
+  verdict: "RELATED",
+  candidates: [
+    { ...SUPPORT_CITATION, years: [2020, 2021], chosen: true },
+    {
+      variable_name: "CMPSUPPORT_A",
+      section: "Social Support",
+      page: 211,
+      survey_year: 2021,
+      years: [2020, 2021],
+      description: "Social and emotional support compared with 12 months ago.",
+      question_text:
+        "Compared with 12 months ago, would you say that you now receive more social and emotional support, less, or about the same?",
+      chosen: false,
+    },
+    {
+      variable_name: "SOCSCLPAR_A",
+      section: "Social Functioning",
+      page: 174,
+      survey_year: 2023,
+      years: [2019, 2020, 2021, 2022, 2023],
+      description: "Difficulty participating in social activities.",
+      question_text:
+        "Because of a physical, mental, or emotional condition, do you have difficulty participating in social activities?",
+      chosen: false,
+    },
+  ],
 };
 
 const FOOD_SECURITY_CITATIONS: Citation[] = [
@@ -130,6 +164,7 @@ export function pickScenario(question: string): Scenario {
       content:
         "There's no direct loneliness item. The closest variable is SUPPORT_A (perceived social and emotional support), which is related but measures support, not loneliness itself.",
       citations: [SUPPORT_CITATION],
+      candidates: [LONELINESS_SHORTLIST],
     };
   }
 
@@ -190,6 +225,10 @@ export async function* mockAsk(
   if (scenario.citations && scenario.citations.length > 0) {
     await delay(350);
     yield { type: "citations", citations: scenario.citations };
+  }
+  if (scenario.candidates && scenario.candidates.length > 0) {
+    await delay(250);
+    yield { type: "candidates", groups: scenario.candidates };
   }
 
   if (scenario.sql) {

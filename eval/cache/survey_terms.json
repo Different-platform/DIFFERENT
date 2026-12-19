@@ -1,0 +1,314 @@
+{
+  "Can you provide the weighted mean BMI for adults in 2023 broken down categorically?": {},
+  "Do adults have a regular doctor or place they go for care?": {
+    "Do adults have a regular doctor or place they go for care?": [
+      "usual source of care",
+      "regular doctor or health care provider"
+    ]
+  },
+  "Does NHIS ask about memory problems?": {
+    "Does NHIS ask about memory problems?": [
+      "memory difficulty",
+      "problems remembering"
+    ],
+    "memory problems": [
+      "memory difficulty",
+      "problems remembering"
+    ]
+  },
+  "Does NHIS ask about pet ownership?": {
+    "Does NHIS ask about pet ownership?": [
+      "pet ownership",
+      "presence of pets in household"
+    ],
+    "pet ownership": [
+      "pet ownership",
+      "presence of pets in household"
+    ]
+  },
+  "Does NHIS ask about sleep duration?": {
+    "sleep duration": [
+      "average hours of sleep",
+      "usual sleep duration",
+      "total sleep time"
+    ]
+  },
+  "Does NHIS ask about telehealth or video doctor visits?": {
+    "Does NHIS ask about telehealth or video doctor visits?": [
+      "telehealth use",
+      "video medical visits"
+    ],
+    "telehealth or video doctor visits": [
+      "telehealth use",
+      "video medical visits"
+    ]
+  },
+  "Does NHIS ask about veteran status?": {
+    "veteran status": [
+      "veteran status",
+      "military service history",
+      "served in the armed forces"
+    ]
+  },
+  "Does NHIS ask whether people have ever had cancer?": {
+    "ever had cancer": [
+      "ever diagnosed with cancer",
+      "history of cancer"
+    ],
+    "whether people have ever had cancer": [
+      "ever diagnosed with cancer",
+      "history of cancer"
+    ]
+  },
+  "Does NHIS measure depression symptoms?": {
+    "Does NHIS measure depression symptoms?": [
+      "depression symptoms",
+      "feelings of depression"
+    ],
+    "depression symptoms": [
+      "depression symptoms",
+      "feelings of depression"
+    ]
+  },
+  "Does NHIS measure gambling?": {
+    "Does NHIS measure gambling?": [
+      "gambling behavior",
+      "participation in gambling activities"
+    ],
+    "gambling": [
+      "gambling behavior",
+      "participation in gambling activities"
+    ]
+  },
+  "Does NHIS measure high blood pressure?": {
+    "high blood pressure": [
+      "ever told you had hypertension",
+      "diagnosed high blood pressure",
+      "physician-diagnosed hypertension"
+    ]
+  },
+  "Does NHIS measure loneliness or social isolation?": {
+    "loneliness or social isolation": [
+      "feelings of loneliness",
+      "social isolation",
+      "lack of social contact"
+    ]
+  },
+  "Does NHIS measure loneliness?": {
+    "loneliness": [
+      "feelings of loneliness",
+      "frequency of feeling lonely",
+      "loneliness scale"
+    ]
+  },
+  "Does the survey record whether people live in rural areas?": {
+    "Does the survey record whether people live in rural areas?": [
+      "rural/urban residence classification",
+      "living in a rural area"
+    ]
+  },
+  "How common is trouble hearing among older adults?": {
+    "How common is trouble hearing among older adults?": [
+      "hearing difficulty",
+      "trouble hearing"
+    ]
+  },
+  "How common is vaping among adults?": {},
+  "How do adults rate their overall health?": {
+    "How do adults rate their overall health?": [
+      "self-rated general health",
+      "overall health status rating"
+    ]
+  },
+  "How do diabetes rates vary by poverty level and region?": {
+    "How do diabetes rates vary by poverty level and region?": [
+      "diagnosed diabetes",
+      "diabetes prevalence by poverty level"
+    ]
+  },
+  "How does current smoking differ by education level and sex in 2022?": {
+    "How does current smoking differ by education level and sex in 2022?": [
+      "current cigarette smoking",
+      "smoking status by education and sex"
+    ]
+  },
+  "How have levels of experienced serious psychological distress reported in the NHIS changed over the past 5 years?": {},
+  "How have levels of serious psychological distress changed over time?": {},
+  "How many adults got a flu shot in the past year?": {},
+  "How many adults have a disability?": {},
+  "How many adults have asthma?": {
+    "How many adults have asthma?": [
+      "ever diagnosed with asthma",
+      "asthma diagnosis"
+    ]
+  },
+  "How many adults receive SNAP benefits?": {
+    "How many adults receive SNAP benefits?": [
+      "receipt of SNAP benefits",
+      "participation in food assistance program"
+    ]
+  },
+  "How many hours per week do adults spend playing video games?": {},
+  "How many people skipped medical care because they couldn't afford it?": {
+    "How many people skipped medical care because they couldn't afford it?": [
+      "delayed or forgone medical care because of cost",
+      "skipped needed medical care due to affordability"
+    ]
+  },
+  "How many respondents have missing data for the food insecurity variables?": {},
+  "How much alcohol do adults drink?": {
+    "How much alcohol do adults drink?": [
+      "average number of alcoholic drinks",
+      "alcohol use frequency"
+    ]
+  },
+  "How often do adults have chronic pain?": {
+    "How often do adults have chronic pain?": [
+      "frequency of chronic pain",
+      "how often experienced chronic pain"
+    ]
+  },
+  "I want to answer the research question of whether differences in rates of serious psychological distress between blacks and whites changed after the COVID19 pandemic when telehealth visits became reimbursable as opposed to before the pandemic. I understand there was a lot of change during the pandemic, so I want to know if rates of serious psychological distress in 2017-2019 (at least one year before the pandemic) were different from 2023-2025 at least one year after the pandemic, accounting for known differences in Blacks and whites in terms of educational attainment, marital rates, and insurance type.": {
+    "educational attainment": [
+      "highest level of education completed",
+      "educational attainment",
+      "years of schooling"
+    ],
+    "race (Black or White)": [
+      "self-reported race (Black, White)",
+      "race/ethnicity: Black or White",
+      "racial identification"
+    ],
+    "serious psychological distress": [
+      "Kessler 6 psychological distress scale",
+      "serious psychological distress (SPD)",
+      "K6 score indicating serious distress"
+    ],
+    "survey year": [
+      "year of interview",
+      "survey calendar year",
+      "data collection year"
+    ],
+    "type of health insurance": [
+      "type of health insurance coverage",
+      "insurance status (private, public, uninsured)",
+      "health insurance type"
+    ]
+  },
+  "I'm interested in determining if CMS's expansion of telehealth reimbursement in March 2020 meaningfully changed racial inequalities in health. Is this something I can study in the NHIS?": {
+    "race/ethnicity": [
+      "self-reported race/ethnicity",
+      "racial/ethnic group",
+      "race and Hispanic origin"
+    ],
+    "self\u2011reported health status": [
+      "self-rated health",
+      "general health status",
+      "perceived health condition"
+    ],
+    "survey year (pre\u20112020 vs post\u20112020)": [
+      "year of interview",
+      "survey calendar year",
+      "pre\u20112020 vs post\u20112020 indicator"
+    ],
+    "telehealth use": [
+      "use of telehealth services",
+      "telemedicine utilization",
+      "received health care by telephone or video"
+    ]
+  },
+  "Is Hispanic origin recorded?": {},
+  "Is anxiety measured?": {
+    "Is anxiety measured?": [
+      "anxiety symptoms",
+      "feelings of anxiety"
+    ]
+  },
+  "Is food insecurity more common among veterans compared with non-veterans?": {
+    "food insecurity": [
+      "food insecurity",
+      "lack of reliable access to food"
+    ],
+    "veteran status": [
+      "veteran status",
+      "military service history"
+    ]
+  },
+  "Is sexual orientation asked?": {
+    "Is sexual orientation asked?": [
+      "sexual orientation",
+      "self-identified sexual orientation"
+    ]
+  },
+  "Is there anything on household firearm ownership?": {},
+  "What is the average value of K6SPD_A for each survey year?": {},
+  "What percent of adults currently smoke cigarettes?": {},
+  "What percentage of adults had health insurance coverage in 2022 for people below the poverty line?": {
+    "adult (age 18+)": [
+      "age 18 years or older",
+      "adult respondent",
+      "participants aged 18 and over"
+    ],
+    "any health insurance coverage": [
+      "any health insurance coverage",
+      "insurance coverage status",
+      "covered by health insurance"
+    ],
+    "household income below poverty line": [
+      "family income below poverty threshold",
+      "poverty status (below poverty line)",
+      "household income relative to poverty level"
+    ],
+    "survey year 2022": [
+      "year of interview 2022",
+      "survey calendar year 2022",
+      "2022 data collection"
+    ]
+  },
+  "What percentage of adults own a firearm?": {},
+  "What share of adults have no health insurance?": {},
+  "What share of adults used prescription opioids in the past year?": {
+    "What share of adults used prescription opioids in the past year?": [
+      "past-year prescription opioid use",
+      "use of opioid pain medication"
+    ]
+  },
+  "What was obesity prevalence by race from 2019 to 2023?": {
+    "What was obesity prevalence by race from 2019 to 2023?": [
+      "obesity prevalence",
+      "obesity status by race"
+    ]
+  },
+  "What was the prevalence of diabetes among adults in 2022?": {},
+  "What was the uninsured rate by Hispanic origin and age group in 2021?": {
+    "What was the uninsured rate by Hispanic origin and age group in 2021?": [
+      "uninsured status",
+      "lack of health insurance"
+    ]
+  },
+  "What were COVID-19 vaccination rates among adults?": {
+    "What were COVID-19 vaccination rates among adults?": [
+      "COVID-19 vaccination status",
+      "receipt of COVID-19 vaccine"
+    ]
+  },
+  "What's the weighted mean BMI for adults in 2023?": {},
+  "When did adults last see a dentist?": {
+    "When did adults last see a dentist?": [
+      "time since last dental visit",
+      "date of most recent dentist appointment"
+    ]
+  },
+  "Which of the NHIS food-security recodes (the adult 4-category food-security recode FDSCAT4_A or the adult 3-category food-security recode FDSCAT3_A) is most commonly used by researchers?": {
+    "adult 3-category food security status": [
+      "food security status (secure, insecure, very insecure)",
+      "three-category food security classification",
+      "adult food security level (3 categories)"
+    ],
+    "adult 4-category food security status": [
+      "food security status (high, marginal, low, very low)",
+      "four-category food security classification",
+      "adult food security level (4 categories)"
+    ]
+  }
+}

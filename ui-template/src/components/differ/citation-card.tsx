@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { cn } from "@/lib/utils";
 import type { Citation } from "@/lib/differ/types";
+import { formatYears } from "@/lib/differ/years";
 
 export function CitationCard({ citation }: { citation: Citation }) {
   const [open, setOpen] = useState(false);
@@ -28,6 +29,14 @@ export function CitationCard({ citation }: { citation: Citation }) {
           <span className="text-xs text-muted-foreground">p. {citation.page}</span>
           <span className="text-xs text-muted-foreground">·</span>
           <span className="text-xs text-muted-foreground">{citation.survey_year}</span>
+          {citation.years && citation.years.length > 0 && (
+            <>
+              <span className="text-xs text-muted-foreground">·</span>
+              <span className="text-xs text-muted-foreground">
+                asked {formatYears(citation.years)}
+              </span>
+            </>
+          )}
         </div>
         {hasDetail && (
           <ChevronDown

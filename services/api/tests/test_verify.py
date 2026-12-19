@@ -242,3 +242,134 @@ def test_column_not_used_needs_no_exclusion():
 def test_without_sentinels_argument_behaviour_is_unchanged():
     sql = "SELECT SUM(WTFA_A) / COUNT(*) FROM survey_2023 WHERE BMICAT_A > 0"
     assert "sentinel_not_excluded" not in {p.kind for p in check(sql, FULL)}
+
+
+# --- table and year checks (Phase 8) ------------------------------------------
+
+YEARS = {"k6spd_a": [2021], "agep_a": [2019, 2020, 2021, 2022, 2023]}
+
+
+def _kinds(sql, **kwargs):
+    return [p.kind for p in check(sql, {}, table="survey_2023", **kwargs)]
+
+
+def test_query_must_read_its_own_table():
+    assert _kinds("SELECT SUM(AGEP_A * WTFA_A) / SUM(WTFA_A) FROM survey_2023") == []
+    assert _kinds("SELECT AVG(AGEP_A) FROM survey_2021") == ["wrong_table", "no_survey_table"]
+
+
+def test_a_constant_with_no_table_is_not_a_verified_figure():
+    """"SELECT 28.03" has no codes to check and would otherwise pass."""
+    assert _kinds("SELECT 28.03 AS weighted_mean") == ["no_survey_table", "constant_column"]
+
+
+def test_other_tables_cannot_be_read():
+    assert "wrong_table" in _kinds("SELECT question FROM query_log")
+    assert "wrong_table" in _kinds(
+        "SELECT a.AGEP_A FROM survey_2023 a JOIN public.messages m ON true"
+    )
+
+
+def test_ctes_subqueries_and_functions_are_not_tables():
+    assert _kinds("WITH t AS (SELECT AGEP_A FROM survey_2023) SELECT AVG(AGEP_A) FROM t") == []
+    assert _kinds(
+        "SELECT C, SUM(WTFA_A) / (SELECT SUM(WTFA_A) FROM survey_2023) FROM survey_2023 GROUP BY C"
+    ) == []
+    assert _kinds("SELECT EXTRACT(YEAR FROM now()) FROM survey_2023") == []
+
+
+def test_a_variable_not_asked_that_year_is_named_with_its_years():
+    problems = check(
+        "SELECT AVG(K6SPD_A) FROM survey_2023", {}, table="survey_2023",
+        variable_years=YEARS, year=2023,
+    )
+    assert [p.message for p in problems] == ["K6SPD_A was not asked in 2023; it was asked in 2021."]
+
+
+def test_table_and_year_checks_are_off_unless_asked_for():
+    assert check("SELECT 1", {}) == []
+
+
+def test_a_typed_in_number_cannot_be_a_result_column():
+    """"SELECT 2023 AS year ... FROM survey_2020" labelled 2020's figure 2023."""
+    assert _kinds("SELECT 2023 AS year, AVG(AGEP_A) FROM survey_2023") == ["constant_column"]
+    assert _kinds("SELECT AVG(AGEP_A) FROM survey_2023 UNION SELECT 99 FROM survey_2023") == [
+        "constant_column"
+    ]
+
+
+def test_constants_inside_expressions_ctes_and_subqueries_are_allowed():
+    assert _kinds(
+        "SELECT SUM(CASE WHEN C = 1 THEN WTFA_A ELSE 0 END) / SUM(WTFA_A) AS p FROM survey_2023"
+    ) == []
+    assert _kinds(
+        "WITH t AS (SELECT 1 AS one, AGEP_A FROM survey_2023) SELECT AVG(AGEP_A) FROM t"
+    ) == []
+    assert _kinds("SELECT SUM(703.0 * W / (H * H) * WTFA_A) / SUM(WTFA_A) AS m FROM survey_2023") == []
+
+
+# --- measured values and averages of codes ------------------------------------
+
+from decimal import Decimal  # noqa: E402
+
+from services.api.domain import Hit, ValueLabel  # noqa: E402
+from services.api.rag.verify import (  # noqa: E402
+    categorical_from_hits,
+    codebook_from_hits,
+    sentinels_from_hits,
+)
+
+
+def _hit(name, labels, continuous=False):
+    return Hit(
+        variable_name=name, survey_year=2021, page=1, similarity=0.5, is_continuous=continuous,
+        value_labels=[ValueLabel(code=Decimal(c), label=l, is_sentinel=s) for c, l, s in labels],
+    )
+
+
+AGEP = _hit("AGEP_A", [(85, "85+", False), (97, "Refused", True), (98, "NA", True), (99, "DK", True)], True)
+K6 = _hit("K6SPD_A", [(1, "Distress", False), (2, "No distress", False), (8, "NA", True)])
+
+
+def _year_check(sql):
+    hits = [AGEP, K6]
+    return [
+        p.kind
+        for p in check(
+            sql,
+            codebook_from_hits(hits, 2021),
+            sentinels_from_hits(hits, 2021),
+            table="survey_2021",
+            categorical=categorical_from_hits(hits, 2021),
+        )
+    ]
+
+
+def test_a_range_on_a_measured_value_is_not_an_unknown_code():
+    """'Code 18 is not a defined value for AGEP_A' blocked a valid query."""
+    assert _year_check(
+        "SELECT SUM(AGEP_A * WTFA_A) / SUM(WTFA_A) FROM survey_2021 "
+        "WHERE AGEP_A >= 18 AND AGEP_A NOT IN (97, 98, 99)"
+    ) == []
+
+
+def test_missing_codes_of_a_measured_value_must_still_be_excluded():
+    assert _year_check(
+        "SELECT SUM(AGEP_A * WTFA_A) / SUM(WTFA_A) FROM survey_2021 WHERE AGEP_A >= 65"
+    ) == ["sentinel_not_excluded"]
+
+
+def test_an_average_of_answer_codes_is_rejected():
+    assert _year_check(
+        "SELECT SUM(K6SPD_A * WTFA_A) / SUM(WTFA_A) FROM survey_2021 WHERE K6SPD_A NOT IN (8)"
+    ) == ["mean_of_codes"]
+    assert _year_check("SELECT AVG(K6SPD_A) FROM survey_2021 WHERE K6SPD_A NOT IN (8)") == [
+        "mean_of_codes"
+    ]
+
+
+def test_a_share_in_a_category_is_fine():
+    assert _year_check(
+        "SELECT SUM(CASE WHEN K6SPD_A = 1 THEN WTFA_A ELSE 0 END) / SUM(WTFA_A) "
+        "FROM survey_2021 WHERE K6SPD_A NOT IN (8)"
+    ) == []

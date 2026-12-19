@@ -70,6 +70,8 @@ group"): report C's distribution WITHIN each D, so each D group sums to 100%: \
     SELECT D, SUM(X * WTFA_A) / SUM(WTFA_A) AS weighted_mean FROM \
     survey_<year> WHERE X NOT IN (<X codes>) AND D NOT IN (<D codes>) GROUP BY \
     D ORDER BY D
+- Every row is a Sample Adult respondent aged 18 or older. Never filter on \
+age to restrict to adults; that also drops people whose age is missing.
 - Do not add any filter the question did not ask for. The only conditions \
 allowed are the missing-data exclusions and the ones the question itself \
 states (a group, a category, an age range). Never filter on a household or \
@@ -134,12 +136,22 @@ def build_prompt(
     hits: list[Hit],
     survey_year: int,
     feedback: list[str] | None = None,
+    prefer: list[str] | None = None,
 ) -> str:
     prompt = (
         f"Question: {question}\n\n"
         f"Available schema and codes:\n\n{format_schema(hits, survey_year)}\n\n"
-        f"Write the SELECT that answers the question."
     )
+    if prefer:
+        # The judge's choice, which the answer cites. Without this the
+        # generator could compute a figure from a different variable than
+        # the one shown on the citation card.
+        prompt += (
+            f"The variables chosen for this question, and cited in the answer, "
+            f"are: {', '.join(prefer)}. Use these columns; do not substitute "
+            "other variables for them.\n\n"
+        )
+    prompt += "Write the SELECT that answers the question."
     if feedback:
         problems = "\n".join(f"- {line}" for line in feedback)
         prompt += (
@@ -148,6 +160,16 @@ def build_prompt(
             "one of them."
         )
     return prompt
+
+
+_TABLE_RE = re.compile(r"\bsurvey_\d{4}\b", re.IGNORECASE)
+
+
+def retarget(sql: str, to_year: int) -> str:
+    """The same query against another year's table. Everything else is kept,
+    so years are compared on identical logic; the verifier then checks the
+    result against that year's codebook like any generated query."""
+    return _TABLE_RE.sub(_table_name(to_year), sql)
 
 
 def _extract_sql(raw: str) -> str:
@@ -186,6 +208,7 @@ async def generate(
     *,
     gateway: LLMGateway,
     feedback: list[str] | None = None,
+    prefer: list[str] | None = None,
 ) -> str:
     """Return a single SELECT string. It is NOT verified or executed here.
 
@@ -198,7 +221,7 @@ async def generate(
         messages=[
             Message(
                 role="user",
-                content=build_prompt(question, hits, survey_year, feedback),
+                content=build_prompt(question, hits, survey_year, feedback, prefer),
             )
         ],
         temperature=0.0,

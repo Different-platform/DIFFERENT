@@ -22,8 +22,8 @@ from pathlib import Path
 import psycopg
 
 from jobs.ingest.abort_guard import check_abort
-from jobs.ingest.embedder import Embedder
-from jobs.ingest.loader import load_year
+
+from jobs.ingest.loader import embedders_for, load_year
 from jobs.ingest.parser_2019plus.codebook_parser import parse_codebook
 from services.api.config import settings
 
@@ -89,13 +89,15 @@ def ingest_year(survey_year: int, *, dry_run: bool = False) -> int:
         print(f"[{survey_year}] dry run — nothing written")
         return 0
 
-    print(f"[{survey_year}] embedding with {settings.embedding_model} ...", flush=True)
     started = time.time()
-    embedder = Embedder()
-
     try:
         with psycopg.connect(settings.database_url) as conn:
-            summary = load_year(conn, survey_year, variables, embedder)
+            # Every vector column the database has, each with its own model,
+            # so the year is searchable under any configured EMBEDDING_MODEL.
+            embedders = embedders_for(conn)
+            models = ", ".join(f"{c}={e.model_name}" for c, e in embedders.items())
+            print(f"[{survey_year}] embedding with {models} ...", flush=True)
+            summary = load_year(conn, survey_year, variables, embedders)
     except psycopg.OperationalError as exc:
         print(f"Could not connect to Postgres: {exc}", file=sys.stderr)
         print(

@@ -35,7 +35,9 @@ import json
 import logging
 import re
 
+from services.api.config import settings
 from services.api.llm.gateway import LLMGateway, LLMGatewayError, Message
+from services.api.rag.router import SURVEY_TERMS_INSTRUCTIONS, parse_survey_terms
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +46,42 @@ logger = logging.getLogger(__name__)
 #: both latency and LLM spend for a single question.
 MAX_CONCEPTS = 5
 
+SYSTEM_PROMPT_WITH_TERMS = """\
+A health researcher asked a question about the U.S. National Health \
+Interview Survey (NHIS). Break it into the distinct concepts it asks about \
+that NHIS might have a specific variable or small group of variables for — \
+things like a health condition or behavior, a demographic group, an \
+insurance or coverage type, a time period, or an educational or marital \
+characteristic.
+
+Phrase each concept as the plain, measurable thing a household health \
+survey would actually ask someone ("telehealth use", "virtual medical \
+visit"), not the policy, program, or administrative framing the researcher \
+used to explain why they care about it ("CMS's expansion of telehealth \
+reimbursement", "the March 2020 policy change"). Surveys ask about what \
+happened to a person, not about the regulation that made it possible — a \
+policy or program name alone is not something NHIS has a variable for, so \
+translate it to the underlying behavior, condition, or circumstance it \
+would show up as in survey data.
+
+Return each concept as a short phrase, naming ONE concept each. Do not \
+merge unrelated concepts into one phrase, and do not split a single \
+concept into several near-duplicates.
+
+If the question already asks about only one concept, return a list \
+containing just that one question, unchanged.
+
+Return at most 5 concepts.
+
+For each concept, also give "survey_terms" as described below.
+
+{SURVEY_TERMS}
+
+Respond with JSON only: {"concepts": [{"concept": "concept one", \
+"survey_terms": ["...", "..."]}, ...]}\
+""".replace("{SURVEY_TERMS}", SURVEY_TERMS_INSTRUCTIONS)
+
+#: The prompt on GitHub main, unchanged: used while survey terms are off.
 SYSTEM_PROMPT = """\
 A health researcher asked a question about the U.S. National Health \
 Interview Survey (NHIS). Break it into the distinct concepts it asks about \
@@ -162,32 +200,56 @@ def extract_bare_concept(question: str) -> str | None:
     return None
 
 
-def _parse(raw: str, fallback: str) -> list[str]:
+def _parse_detailed(raw: str, fallback: str) -> tuple[list[str], dict[str, tuple[str, ...]]]:
+    """Concepts and their survey wording. A concept may come back as a plain
+    string (the earlier format) or as {"concept": ..., "survey_terms": [...]}.
+    Anything unusable falls back to `[fallback]` with no terms."""
     text = (raw or "").strip()
     start, end = text.find("{"), text.rfind("}")
     if start == -1 or end <= start:
-        return [fallback]
+        return [fallback], {}
     try:
         payload = json.loads(text[start : end + 1])
     except json.JSONDecodeError:
-        return [fallback]
-    concepts = payload.get("concepts") if isinstance(payload, dict) else None
-    if not isinstance(concepts, list) or not concepts:
-        return [fallback]
-    cleaned = [c.strip() for c in concepts if isinstance(c, str) and c.strip()]
-    return cleaned[:MAX_CONCEPTS] if cleaned else [fallback]
+        return [fallback], {}
+    items = payload.get("concepts") if isinstance(payload, dict) else None
+    if not isinstance(items, list) or not items:
+        return [fallback], {}
+    concepts: list[str] = []
+    terms: dict[str, tuple[str, ...]] = {}
+    for item in items:
+        if isinstance(item, str):
+            name, item_terms = item.strip(), ()
+        elif isinstance(item, dict) and isinstance(item.get("concept"), str):
+            name = item["concept"].strip()
+            item_terms = parse_survey_terms(item.get("survey_terms"))
+        else:
+            continue
+        if not name or name in concepts:
+            continue
+        concepts.append(name)
+        if item_terms:
+            terms[name] = item_terms
+        if len(concepts) == MAX_CONCEPTS:
+            break
+    if not concepts:
+        return [fallback], {}
+    return concepts, terms
 
 
-async def decompose(question: str, *, gateway: LLMGateway) -> list[str]:
-    """The distinct measurable concepts `question` asks about.
+def _parse(raw: str, fallback: str) -> list[str]:
+    return _parse_detailed(raw, fallback)[0]
 
-    Falls back to `[question]` on any failure — identical to not having
-    decomposed at all, which is always a safe degradation, just a less
-    precise one.
-    """
+
+async def decompose_with_terms(
+    question: str, *, gateway: LLMGateway
+) -> tuple[list[str], dict[str, tuple[str, ...]]]:
+    """The distinct concepts `question` asks about, and survey wording for
+    each, in one call. Falls back to `([question], {})` on any failure —
+    identical to not having decomposed at all."""
     try:
         response = await gateway.complete(
-            system=SYSTEM_PROMPT,
+            system=SYSTEM_PROMPT_WITH_TERMS if settings.survey_terms_enabled else SYSTEM_PROMPT,
             messages=[Message(role="user", content=f"Question: {question}")],
             temperature=0.0,
             response_format="json",
@@ -195,5 +257,11 @@ async def decompose(question: str, *, gateway: LLMGateway) -> list[str]:
         )
     except LLMGatewayError:
         logger.warning("decomposition failed; treating the question as one concept")
-        return [question]
-    return _parse(response.text, question)
+        return [question], {}
+    return _parse_detailed(response.text, question)
+
+
+async def decompose(question: str, *, gateway: LLMGateway) -> list[str]:
+    """The distinct measurable concepts `question` asks about (see
+    `decompose_with_terms`)."""
+    return (await decompose_with_terms(question, gateway=gateway))[0]
